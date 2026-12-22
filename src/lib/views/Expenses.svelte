@@ -58,7 +58,7 @@
         <option value="all">All categories</option>
         {#each CATEGORIES as c}<option value={c.id}>{c.label}</option>{/each}
       </select>
-      <input class="input" style="width:200px" type="search" placeholder="Search note…" bind:value={query} />
+      <input class="input" style="flex:1;min-width:150px" type="search" placeholder="Search note…" bind:value={query} />
     </div>
   </div>
   <div class="hr"></div>

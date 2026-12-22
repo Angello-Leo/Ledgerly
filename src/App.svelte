@@ -4,6 +4,7 @@
   import { applyTheme } from './lib/theme.svelte.js';
   import { CURRENCIES } from './lib/format.js';
   import Nav from './lib/components/Nav.svelte';
+  import BgCanvas from './lib/components/BgCanvas.svelte';
   import Modal from './lib/components/Modal.svelte';
   import AddExpenseModal from './lib/components/AddExpenseModal.svelte';
   import Icon from './lib/components/Icon.svelte';
@@ -65,6 +66,8 @@
     return () => window.removeEventListener('hashchange', onHash);
   });
 </script>
+
+<BgCanvas />
 
 {#if !ready}
   <div style="display:grid;place-items:center;height:100vh;color:var(--muted)">

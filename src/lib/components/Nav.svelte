@@ -1,6 +1,7 @@
 <script>
   import Icon from './Icon.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
+  import { toggleTheme, theme } from '../theme.svelte.js';
 
   let { route = '', onNavigate } = $props();
 
@@ -9,7 +10,8 @@
     { id: 'expenses', label: 'Expenses', icon: 'list' },
     { id: 'analytics', label: 'Analytics', icon: 'chart' },
     { id: 'budget', label: 'Budget', icon: 'target' },
-    { id: 'insights', label: 'Insights', icon: 'sparkles' }
+    { id: 'insights', label: 'Insights', icon: 'sparkles' },
+    { id: 'settings', label: 'Settings', icon: 'settings' }
   ];
 
   function go(e, id) {
@@ -29,14 +31,16 @@
 
   <nav class="nav">
     {#each items as it}
-      <a
-        href="#/{it.id}"
-        class="nav-item {route === it.id ? 'active' : ''}"
-        onclick={(e) => go(e, it.id)}
-      >
-        <Icon name={it.icon} size={18} />
-        {it.label}
-      </a>
+      {#if it.id !== 'settings'}
+        <a
+          href="#/{it.id}"
+          class="nav-item {route === it.id ? 'active' : ''}"
+          onclick={(e) => go(e, it.id)}
+        >
+          <Icon name={it.icon} size={18} />
+          {it.label}
+        </a>
+      {/if}
     {/each}
   </nav>
 
@@ -55,3 +59,23 @@
     </div>
   </div>
 </aside>
+
+<nav class="bottom-nav" aria-label="Primary">
+  {#each items as it}
+    <a
+      href="#/{it.id}"
+      class="{route === it.id ? 'active' : ''}"
+      onclick={(e) => go(e, it.id)}
+    >
+      <Icon name={it.icon} size={21} />
+      <span>{it.label}</span>
+    </a>
+  {/each}
+  <button
+    class="nav-action {theme.value === 'dark' ? 'active' : ''}"
+    onclick={toggleTheme}
+    aria-label="Toggle theme"
+  >
+    <Icon name={theme.value === 'dark' ? 'moon' : 'sun'} size={21} />
+  </button>
+</nav>

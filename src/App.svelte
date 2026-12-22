@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-  import { app, init, updateSettings, sampleTransactions, addTransaction } from './lib/store.svelte.js';
+  import { app, init, updateSettings } from './lib/store.svelte.js';
   import { applyTheme } from './lib/theme.svelte.js';
   import { CURRENCIES } from './lib/format.js';
   import Nav from './lib/components/Nav.svelte';
@@ -25,7 +25,6 @@
   let obName = $state('');
   let obCurrency = $state('PHP');
   let obIncome = $state('');
-  let obSample = $state(true);
 
   function parseHash() {
     const h = (location.hash || '').replace(/^#\/?/, '').trim();
@@ -37,11 +36,6 @@
     modalOpen = true;
   }
 
-  function loadSample() {
-    for (const t of sampleTransactions()) addTransaction(t);
-    updateSettings({ onboarded: true });
-  }
-
   function finishOnboard() {
     updateSettings({
       name: obName.trim(),
@@ -49,7 +43,6 @@
       monthlyIncome: Math.max(0, parseFloat(obIncome) || 0),
       onboarded: true
     });
-    if (obSample) loadSample();
     showOnboard = false;
   }
 
@@ -58,7 +51,6 @@
     route = parseHash();
     const onHash = () => (route = parseHash());
     window.addEventListener('hashchange', onHash);
-    window.__loadSample = loadSample;
     init().then(() => {
       ready = true;
       if (!app.settings.onboarded) showOnboard = true;
@@ -124,11 +116,7 @@
         <input id="obi" class="input" type="number" min="0" step="0.01" bind:value={obIncome} placeholder="0.00" />
       </div>
     </div>
-    <label class="flex" style="gap:9px;font-size:13px;font-weight:600;margin:4px 0 18px;cursor:pointer">
-      <input type="checkbox" bind:checked={obSample} />
-      Load sample data so I can explore the analytics &amp; insights
-    </label>
-    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick={finishOnboard}>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px" onclick={finishOnboard}>
       Get started
     </button>
   </Modal>

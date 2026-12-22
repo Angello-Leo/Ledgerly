@@ -202,7 +202,7 @@ export function generateInsights(txs, forecast, budgets, settings) {
         id: 'welcome',
         kind: 'info',
         title: 'Welcome to your planner',
-        body: 'Add your first expense or load the sample data to see analytics and suggestions populate here.'
+        body: 'Add your first expense to see analytics and suggestions populate here.'
       }
     ];
   }

@@ -20,7 +20,7 @@ A clean, personal budget planner for one person. Built with **Svelte 5**, **Vite
   - recurring-charge detection;
   - statistical anomaly detection.
 - **Settings** — your name, currency, monthly income, light/dark theme, JSON export,
-  sample-data loader, and a one-click reset.
+  and a one-click reset.
 
 ## Getting started
 
@@ -30,8 +30,8 @@ npm run dev
 ```
 
 Then open the URL Vite prints (usually http://localhost:5173/). On first run, the app
-asks you to set your name/currency/income and can load realistic sample data so you can
-see the analytics and Insights populated.
+asks you to set your name/currency/income, then starts empty — the analytics and
+Insights fill in as you add your own transactions.
 
 ## Commands
 

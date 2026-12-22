@@ -49,11 +49,8 @@
 
 {#if !hasData}
   <div class="card card-pad">
-    <EmptyState title="No transactions yet" sub="Start tracking or load sample data to explore the app." icon="wallet">
-      <div class="flex" style="justify-content:center;gap:10px">
-        <button class="btn btn-primary" onclick={() => onAdd()}>Add your first</button>
-        <button class="btn" onclick={() => window.__loadSample?.()}>Load sample data</button>
-      </div>
+    <EmptyState title="No transactions yet" sub="Add an expense to start tracking." icon="wallet">
+      <button class="btn btn-primary" onclick={() => onAdd()}>Add your first</button>
     </EmptyState>
   </div>
 {:else}

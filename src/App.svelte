@@ -1,0 +1,132 @@
+<script>
+  import { onMount } from 'svelte';
+  import { app, init, updateSettings, sampleTransactions, addTransaction } from './lib/store.svelte.js';
+  import { applyTheme } from './lib/theme.svelte.js';
+  import { CURRENCIES } from './lib/format.js';
+  import Nav from './lib/components/Nav.svelte';
+  import Modal from './lib/components/Modal.svelte';
+  import AddExpenseModal from './lib/components/AddExpenseModal.svelte';
+  import Icon from './lib/components/Icon.svelte';
+  import Dashboard from './lib/views/Dashboard.svelte';
+  import Expenses from './lib/views/Expenses.svelte';
+  import Analytics from './lib/views/Analytics.svelte';
+  import Budget from './lib/views/Budget.svelte';
+  import Insights from './lib/views/Insights.svelte';
+  import Settings from './lib/views/Settings.svelte';
+
+  let route = $state('');
+  let modalOpen = $state(false);
+  let modalEdit = $state(null);
+  let showOnboard = $state(false);
+  let ready = $state(false);
+
+  // onboarding form
+  let obName = $state('');
+  let obCurrency = $state('PHP');
+  let obIncome = $state('');
+  let obSample = $state(true);
+
+  function parseHash() {
+    const h = (location.hash || '').replace(/^#\/?/, '').trim();
+    return h;
+  }
+
+  function openAdd(expense = null) {
+    modalEdit = expense;
+    modalOpen = true;
+  }
+
+  function loadSample() {
+    for (const t of sampleTransactions()) addTransaction(t);
+    updateSettings({ onboarded: true });
+  }
+
+  function finishOnboard() {
+    updateSettings({
+      name: obName.trim(),
+      currency: obCurrency,
+      monthlyIncome: Math.max(0, parseFloat(obIncome) || 0),
+      onboarded: true
+    });
+    if (obSample) loadSample();
+    showOnboard = false;
+  }
+
+  onMount(() => {
+    applyTheme();
+    route = parseHash();
+    const onHash = () => (route = parseHash());
+    window.addEventListener('hashchange', onHash);
+    window.__loadSample = loadSample;
+    init().then(() => {
+      ready = true;
+      if (!app.settings.onboarded) showOnboard = true;
+    });
+    return () => window.removeEventListener('hashchange', onHash);
+  });
+</script>
+
+{#if !ready}
+  <div style="display:grid;place-items:center;height:100vh;color:var(--muted)">
+    <div class="flex"><span class="brand-mark"><Icon name="wallet" size={18} /></span> Loading your planner…</div>
+  </div>
+{:else}
+  <div class="app">
+    <Nav {route} onNavigate={(id) => (location.hash = id ? '#/' + id : '#/')} />
+
+    <main class="main">
+      {#key route}
+        {#if route === 'expenses'}
+          <Expenses onAdd={openAdd} />
+        {:else if route === 'analytics'}
+          <Analytics onAdd={openAdd} />
+        {:else if route === 'budget'}
+          <Budget />
+        {:else if route === 'insights'}
+          <Insights onAdd={openAdd} />
+        {:else if route === 'settings'}
+          <Settings />
+        {:else}
+          <Dashboard onAdd={openAdd} />
+        {/if}
+      {/key}
+    </main>
+  </div>
+{/if}
+
+{#if modalOpen}
+  <AddExpenseModal expense={modalEdit} onClose={() => (modalOpen = false)} />
+{/if}
+
+{#if showOnboard}
+  <Modal title="Welcome to Ledgerly" onClose={finishOnboard}>
+    <p class="muted" style="font-size:13.5px;margin:0 0 16px">
+      A quick setup so your planner feels like yours. You can change everything later in Settings.
+    </p>
+    <div class="field">
+      <label for="obn">Your name</label>
+      <input id="obn" class="input" type="text" bind:value={obName} placeholder="e.g. Alex" />
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="obc">Currency</label>
+        <select id="obc" class="select" bind:value={obCurrency}>
+          {#each Object.values(CURRENCIES) as c}
+            <option value={c.code}>{c.code} — {c.label}</option>
+          {/each}
+        </select>
+      </div>
+      <div class="field">
+        <label for="obi">Monthly income</label>
+        <input id="obi" class="input" type="number" min="0" step="0.01" bind:value={obIncome} placeholder="0.00" />
+      </div>
+    </div>
+    <label class="flex" style="gap:9px;font-size:13px;font-weight:600;margin:4px 0 18px;cursor:pointer">
+      <input type="checkbox" bind:checked={obSample} />
+      Load sample data so I can explore the analytics &amp; insights
+    </label>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick={finishOnboard}>
+      Get started
+    </button>
+  </Modal>
+{/if}

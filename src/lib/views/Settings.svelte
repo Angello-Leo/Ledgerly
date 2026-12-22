@@ -1,0 +1,115 @@
+<script>
+  import { app, updateSettings, resetAll, sampleTransactions, addTransaction } from '../store.svelte.js';
+  import Icon from '../components/Icon.svelte';
+  import ThemeToggle from '../components/ThemeToggle.svelte';
+  import { CURRENCIES } from '../format.js';
+  import { monthLabel, todayKey } from '../date.js';
+
+  let name = $derived(app.settings.name);
+  let loaded = $state(false);
+
+  function saveName(e) {
+    updateSettings({ name: e.target.value });
+  }
+  function setCurrency(e) {
+    updateSettings({ currency: e.target.value });
+  }
+  function setIncome(e) {
+    updateSettings({ monthlyIncome: Math.max(0, parseFloat(e.target.value) || 0) });
+  }
+  function loadSample() {
+    for (const t of sampleTransactions()) addTransaction(t);
+    updateSettings({ onboarded: true });
+    loaded = true;
+  }
+  function exportData() {
+    const data = {
+      exportedAt: new Date().toISOString(),
+      settings: app.settings,
+      budgets: app.budgets,
+      transactions: app.transactions
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'budget-planner-export.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+  function clearAll() {
+    if (confirm('Delete all transactions, budgets and settings? This cannot be undone.')) resetAll();
+  }
+</script>
+
+<div class="topbar">
+  <div>
+    <h1>Settings</h1>
+    <div class="sub">Personalize your planner</div>
+  </div>
+</div>
+
+<div class="grid cols-2">
+  <div class="card card-pad">
+    <div class="card-title">Profile</div>
+    <div class="hr"></div>
+    <div class="field">
+      <label for="nm">Your name</label>
+      <input id="nm" class="input" type="text" value={name} oninput={saveName} placeholder="e.g. Alex" />
+    </div>
+    <div class="field">
+      <label for="cur">Display currency</label>
+      <select id="cur" class="select" value={app.settings.currency} onchange={setCurrency}>
+        {#each Object.values(CURRENCIES) as c}
+          <option value={c.code}>{c.code} — {c.label} ({c.symbol})</option>
+        {/each}
+      </select>
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label for="inc">Monthly income</label>
+      <input id="inc" class="input" type="number" min="0" step="0.01" value={app.settings.monthlyIncome || ''} oninput={setIncome} placeholder="0.00" />
+    </div>
+  </div>
+
+  <div class="card card-pad">
+    <div class="card-title">Appearance</div>
+    <div class="hr"></div>
+    <div class="flex between">
+      <div>
+        <div style="font-weight:600;font-size:14px">Theme</div>
+        <div class="muted" style="font-size:12.5px">Light or dark, saved automatically</div>
+      </div>
+      <div class="flex" style="gap:8px">
+        <span class="muted" style="font-size:13px">Light</span>
+        <ThemeToggle size={20} />
+        <span class="muted" style="font-size:13px">Dark</span>
+      </div>
+    </div>
+
+    <div class="card-title" style="margin-top:18px">Data</div>
+    <div class="hr"></div>
+    <div class="flex between wrap" style="gap:10px">
+      <div>
+        <div style="font-weight:600;font-size:13.5px">{app.transactions.length} transactions</div>
+        <div class="muted" style="font-size:12px">stored locally on this device</div>
+      </div>
+      <div class="flex" style="gap:8px">
+        <button class="btn btn-sm" onclick={exportData}><Icon name="download" size={15} /> Export</button>
+        <button class="btn btn-sm" onclick={loadSample}><Icon name="sparkles" size={15} /> Load sample</button>
+      </div>
+    </div>
+    <button class="btn btn-sm" style="margin-top:14px;color:var(--bad);border-color:var(--bad)" onclick={clearAll}>
+      <Icon name="trash" size={15} /> Clear all data
+    </button>
+    {#if loaded}<div class="muted" style="font-size:12.5px;margin-top:10px;color:var(--good)">Sample data loaded for {monthLabel(todayKey())}.</div>{/if}
+  </div>
+</div>
+
+<div class="card card-pad mt">
+  <div class="card-title">About this app</div>
+  <div class="muted" style="font-size:13px;margin-top:8px;line-height:1.6">
+    A personal budget planner built with Svelte. All data lives in your browser (IndexedDB) — nothing is uploaded.
+    The <b>Insights</b> tab runs a small forecasting model (Holt-Winters-style seasonal regression) plus anomaly and
+    recurring-charge detection, fully on-device.
+  </div>
+</div>

@@ -1,0 +1,21 @@
+// Default spending categories. Colors are chosen to read well in both light and dark.
+export const CATEGORIES = [
+  { id: 'food',          label: 'Food & Dining',    color: '#f97316' },
+  { id: 'groceries',     label: 'Groceries',        color: '#22c55e' },
+  { id: 'transport',     label: 'Transport',        color: '#3b82f6' },
+  { id: 'shopping',      label: 'Shopping',         color: '#a855f7' },
+  { id: 'bills',         label: 'Bills & Utilities',color: '#ef4444' },
+  { id: 'housing',       label: 'Housing & Rent',   color: '#6366f1' },
+  { id: 'health',        label: 'Health',           color: '#14b8a6' },
+  { id: 'entertainment', label: 'Entertainment',    color: '#ec4899' },
+  { id: 'subscriptions', label: 'Subscriptions',    color: '#8b5cf6' },
+  { id: 'education',     label: 'Education',        color: '#0ea5e9' },
+  { id: 'savings',       label: 'Savings',          color: '#10b981' },
+  { id: 'other',         label: 'Other',            color: '#64748b' }
+];
+
+export const catMap = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
+
+export function cat(id) {
+  return catMap[id] || { id: id || 'other', label: id || 'Other', color: '#64748b' };
+}

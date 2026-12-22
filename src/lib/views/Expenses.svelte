@@ -1,0 +1,77 @@
+<script>
+  import { app } from '../store.svelte.js';
+  import Icon from '../components/Icon.svelte';
+  import TxList from '../components/TxList.svelte';
+  import EmptyState from '../components/EmptyState.svelte';
+  import { fmt } from '../format.js';
+  import { CATEGORIES, cat } from '../categories.js';
+  import { expensesIn, sumExpenses, sumIncome } from '../analytics.js';
+  import { todayKey, monthLabel, addMonths, formatDate } from '../date.js';
+
+  let { onAdd } = $props();
+
+  let viewKey = $state(todayKey());
+  let query = $state('');
+  let catFilter = $state('all');
+
+  const code = $derived(app.settings.currency || 'PHP');
+  const monthTx = $derived(expensesIn(app.transactions, viewKey));
+  const filtered = $derived(
+    monthTx
+      .filter((t) => (catFilter === 'all' ? true : t.category === catFilter))
+      .filter((t) =>
+        query
+          ? (t.note || '').toLowerCase().includes(query.toLowerCase()) ||
+            cat(t.category).label.toLowerCase().includes(query.toLowerCase())
+          : true
+      )
+      .slice()
+      .sort((a, b) => b.date - a.date)
+  );
+  const total = $derived(sumExpenses(app.transactions, viewKey));
+  const income = $derived(sumIncome(app.transactions, viewKey));
+</script>
+
+<div class="topbar">
+  <div>
+    <h1>Expenses</h1>
+    <div class="sub">Every transaction, one place.</div>
+  </div>
+  <button class="btn btn-primary" onclick={() => onAdd()}>
+    <Icon name="plus" size={16} /> Add expense
+  </button>
+</div>
+
+<div class="card card-pad" style="margin-bottom:16px">
+  <div class="flex between wrap" style="gap:12px">
+    <div class="flex" style="gap:6px">
+      <button class="btn btn-icon btn-ghost" onclick={() => (viewKey = addMonths(viewKey, -1))} aria-label="Previous month">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <div style="min-width:150px;text-align:center;font-weight:650">{monthLabel(viewKey)}</div>
+      <button class="btn btn-icon btn-ghost" onclick={() => (viewKey = addMonths(viewKey, 1))} aria-label="Next month">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+    <div class="flex" style="gap:10px;flex-wrap:wrap">
+      <select class="select" style="width:auto" bind:value={catFilter}>
+        <option value="all">All categories</option>
+        {#each CATEGORIES as c}<option value={c.id}>{c.label}</option>{/each}
+      </select>
+      <input class="input" style="width:200px" type="search" placeholder="Search note…" bind:value={query} />
+    </div>
+  </div>
+  <div class="hr"></div>
+  <div class="flex between" style="font-size:13px">
+    <span class="muted">{filtered.length} transaction{filtered.length === 1 ? '' : 's'} in {monthLabel(viewKey)}</span>
+    <span><b>{fmt(total, code)}</b> <span class="muted">spent · {fmt(income, code)} income</span></span>
+  </div>
+</div>
+
+<div class="card card-pad">
+  {#if filtered.length}
+    <TxList items={filtered} {code} onEdit={onAdd} />
+  {:else}
+    <EmptyState title="No transactions this month" sub="Try a different month, or add one." icon="list" />
+  {/if}
+</div>

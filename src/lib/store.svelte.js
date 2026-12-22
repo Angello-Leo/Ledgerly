@@ -18,21 +18,37 @@ export const app = $state({
 
 export async function init() {
   try {
-    const [txs, budgetsMeta, settingsMeta] = await Promise.all([
+    const [txs, budgetsMeta, settingsMeta, purgedMeta] = await Promise.all([
       db.getAllTx(),
       db.getMeta('budgets'),
-      db.getMeta('settings')
+      db.getMeta('settings'),
+      db.getMeta('sampleDataPurged')
     ]);
     app.transactions = Array.isArray(txs) ? txs : [];
     app.budgets = (budgetsMeta && budgetsMeta.val) || {};
     if (settingsMeta && settingsMeta.val) {
       app.settings = { ...DEFAULT_SETTINGS, ...settingsMeta.val };
     }
+    if (!purgedMeta) await purgeSampleData();
   } catch (e) {
     console.error('Failed to load data', e);
   } finally {
     app.ready = true;
   }
+}
+
+// One-time cleanup for browsers that loaded the old demo data. Those rows were
+// inserted in a single burst and dated exactly at midnight. Entries made in the
+// app are saved one at a time and dated at noon, so they never match.
+async function purgeSampleData() {
+  const rows = app.transactions;
+  const sample = rows.filter(
+    (t) =>
+      new Date(t.date).setHours(0, 0, 0, 0) === t.date &&
+      rows.some((o) => o !== t && Math.abs(o.createdAt - t.createdAt) < 1000)
+  );
+  for (const t of sample) await deleteTransaction(t.id);
+  await db.setMeta('sampleDataPurged', true);
 }
 
 export async function addTransaction(t) {
@@ -87,56 +103,4 @@ export async function resetAll() {
   app.settings = { ...DEFAULT_SETTINGS };
   db.setMeta('budgets', app.budgets);
   db.setMeta('settings', app.settings);
-}
-
-// A few realistic transactions so the analytics & ML views aren't empty on first run.
-export function sampleTransactions() {
-  const now = new Date();
-  const ym = (offset) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-    return d;
-  };
-  const mk = (monthsAgo, day, category, amount, note, type = 'expense') => {
-    const d = new Date(ym(monthsAgo).getFullYear(), ym(monthsAgo).getMonth(), day);
-    return { type, category, amount, note, date: d.getTime() };
-  };
-  return [
-    mk(3, 3, 'housing', 9500, 'Apartment rent'),
-    mk(3, 6, 'bills', 2340, 'Meralco electricity'),
-    mk(3, 9, 'groceries', 1820, 'SM Hypermarket'),
-    mk(3, 14, 'food', 420, 'Lunch at CBTL'),
-    mk(3, 18, 'transport', 380, 'Grab to Makati'),
-    mk(3, 22, 'food', 690, 'Dinner, Bonifacio'),
-    mk(3, 25, 'subscriptions', 549, 'Netflix + Spotify'),
-    mk(3, 27, 'shopping', 1250, 'Uniqlo'),
-
-    mk(2, 2, 'housing', 9500, 'Apartment rent'),
-    mk(2, 5, 'bills', 2510, 'Meralco electricity'),
-    mk(2, 8, 'groceries', 1990, 'SM Hypermarket'),
-    mk(2, 12, 'food', 510, 'Lunch with team'),
-    mk(2, 16, 'transport', 410, 'Grab to Makati'),
-    mk(2, 19, 'entertainment', 880, 'Cinema + snacks'),
-    mk(2, 24, 'food', 730, 'Dinner, BGC'),
-    mk(2, 26, 'subscriptions', 549, 'Netflix + Spotify'),
-    mk(2, 28, 'shopping', 980, 'Shoes'),
-
-    mk(1, 2, 'housing', 9500, 'Apartment rent'),
-    mk(1, 4, 'bills', 2680, 'Meralco electricity'),
-    mk(1, 7, 'groceries', 2100, 'SM Hypermarket'),
-    mk(1, 11, 'food', 460, 'Lunch at CBTL'),
-    mk(1, 13, 'transport', 390, 'Grab to Makati'),
-    mk(1, 17, 'food', 820, 'Dinner date'),
-    mk(1, 21, 'entertainment', 920, 'Concert tickets'),
-    mk(1, 25, 'subscriptions', 549, 'Netflix + Spotify'),
-    mk(1, 28, 'shopping', 1450, 'Jacket'),
-
-    mk(0, 2, 'housing', 9500, 'Apartment rent'),
-    mk(0, 4, 'bills', 2720, 'Meralco electricity'),
-    mk(0, 6, 'groceries', 1240, 'SM Hypermarket'),
-    mk(0, 9, 'food', 380, 'Lunch'),
-    mk(0, 11, 'transport', 360, 'Grab to Makati'),
-    mk(0, 13, 'food', 540, 'Coffee + snack'),
-    mk(0, 15, 'subscriptions', 549, 'Netflix + Spotify'),
-    mk(0, 16, 'groceries', 880, 'Weekly groceries')
-  ];
 }

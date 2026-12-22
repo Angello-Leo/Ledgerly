@@ -1,12 +1,10 @@
 <script>
-  import { app, updateSettings, resetAll, sampleTransactions, addTransaction } from '../store.svelte.js';
+  import { app, updateSettings, resetAll } from '../store.svelte.js';
   import Icon from '../components/Icon.svelte';
   import ThemeToggle from '../components/ThemeToggle.svelte';
   import { CURRENCIES } from '../format.js';
-  import { monthLabel, todayKey } from '../date.js';
 
   let name = $derived(app.settings.name);
-  let loaded = $state(false);
 
   function saveName(e) {
     updateSettings({ name: e.target.value });
@@ -16,11 +14,6 @@
   }
   function setIncome(e) {
     updateSettings({ monthlyIncome: Math.max(0, parseFloat(e.target.value) || 0) });
-  }
-  function loadSample() {
-    for (const t of sampleTransactions()) addTransaction(t);
-    updateSettings({ onboarded: true });
-    loaded = true;
   }
   function exportData() {
     const data = {
@@ -95,13 +88,11 @@
       </div>
       <div class="flex" style="gap:8px">
         <button class="btn btn-sm" onclick={exportData}><Icon name="download" size={15} /> Export</button>
-        <button class="btn btn-sm" onclick={loadSample}><Icon name="sparkles" size={15} /> Load sample</button>
       </div>
     </div>
     <button class="btn btn-sm" style="margin-top:14px;color:var(--bad);border-color:var(--bad)" onclick={clearAll}>
       <Icon name="trash" size={15} /> Clear all data
     </button>
-    {#if loaded}<div class="muted" style="font-size:12.5px;margin-top:10px;color:var(--good)">Sample data loaded for {monthLabel(todayKey())}.</div>{/if}
   </div>
 </div>
 

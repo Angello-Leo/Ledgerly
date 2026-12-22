@@ -111,15 +111,23 @@ function forecastSeries(totals, keys) {
   };
 }
 
+// The last `n` months, starting no earlier than the first recorded expense.
+// Months before someone started tracking are unknown, not ₱0.
+function trackedMonths(txs, n) {
+  const keys = listMonths(n);
+  const first = keys.findIndex((k) => sumExpenses(txs, k) > 0);
+  return first < 0 ? [] : keys.slice(first);
+}
+
 export function forecastNextMonth(txs) {
-  const keys = listMonths(18);
+  const keys = trackedMonths(txs, 18);
   const totals = keys.map((k) => sumExpenses(txs, k));
   const f = forecastSeries(totals, keys);
-  return { ...f, nextKey: addMonths(keys[keys.length - 1], 1) };
+  return { ...f, nextKey: addMonths(monthKey(), 1) };
 }
 
 export function categoryForecasts(txs, topN = 6) {
-  const keys = listMonths(12);
+  const keys = trackedMonths(txs, 12);
   const cats = {};
   for (const t of txs) {
     if (t.type === 'income') continue;
@@ -154,7 +162,7 @@ export function detectAnomalies(txs, zThresh = 2.4) {
       }
     }
   }
-  const keys = listMonths(6);
+  const keys = trackedMonths(txs, 6);
   for (const c of CATEGORIES) {
     const series = keys.map((k) => expensesIn(txs, k).filter((t) => t.category === c.id).reduce((s, t) => s + t.amount, 0));
     const last = series[series.length - 1];

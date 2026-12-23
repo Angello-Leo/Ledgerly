@@ -916,3 +916,16 @@ button {
     transform: translateY(28px);
   }
 }
+
+/* ---------- logo ---------- */
+.brand-logo {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  flex: none;
+}
+.gate-card .brand-logo {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 10px;
+}

@@ -6,10 +6,9 @@
   import TxList from '../components/TxList.svelte';
   import Insights from '../components/Insights.svelte';
   import EmptyState from '../components/EmptyState.svelte';
-  import { fmt, pct, symbolOf } from '../format.js';
+  import { fmt, pct } from '../format.js';
+  import { periodOf, periodRange, sumRange } from '../period.js';
   import {
-    sumExpenses,
-    sumIncome,
     categoryBreakdown,
     monthlyExpenseTotals,
     budgetProgress,
@@ -22,8 +21,10 @@
 
   const key = $derived(todayKey());
   const code = $derived(app.settings.currency || 'PHP');
-  const spent = $derived(sumExpenses(app.transactions, key));
-  const income = $derived(app.settings.monthlyIncome || sumIncome(app.transactions, key));
+  const period = $derived(periodOf(app.settings));
+  const range = $derived(periodRange(app.settings.budgetPeriod));
+  const spent = $derived(sumRange(app.transactions, range));
+  const income = $derived(app.settings.monthlyIncome || sumRange(app.transactions, range, 'income'));
   const budget = $derived(totalBudget(app.budgets));
   const breakdown = $derived(categoryBreakdown(app.transactions, key));
   const budgetLeft = $derived(budget > 0 ? Math.max(0, budget - spent) : Math.max(0, income - spent));
@@ -56,15 +57,15 @@
 {:else}
   <div class="grid cols-4">
     <div class="card card-pad stat">
-      <div class="label">Spent this month</div>
+      <div class="label">Spent this {period.noun}</div>
       <div class="value">{fmt(spent, code)}</div>
-      <div class="delta flat">of {fmt(income, code)} income</div>
+      <div class="delta flat">of {fmt(income, code)} allowance</div>
     </div>
     <div class="card card-pad stat">
       <div class="label">Budget left</div>
       <div class="value">{fmt(budgetLeft, code)}</div>
       <div class="delta {budget > 0 && spent > budget ? 'up' : 'down'}">
-        {budget > 0 ? pct(Math.min(1, spent / budget)) + ' used' : pct(income ? spent / income : 0) + ' of income'}
+        {budget > 0 ? pct(Math.min(1, spent / budget)) + ' used' : pct(income ? spent / income : 0) + ' of allowance'}
       </div>
     </div>
     <div class="card card-pad stat">

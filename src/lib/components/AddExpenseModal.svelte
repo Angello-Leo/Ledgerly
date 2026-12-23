@@ -2,7 +2,8 @@
   import { onMount, untrack } from 'svelte';
   import Modal from './Modal.svelte';
   import Icon from './Icon.svelte';
-  import { CATEGORIES } from '../categories.js';
+  import CategoryForm from './CategoryForm.svelte';
+  import { allCategories } from '../categories.js';
   import { addTransaction, updateTransaction } from '../store.svelte.js';
 
   let { expense = null, onClose } = $props();
@@ -18,7 +19,7 @@
   const initial = untrack(() => ({
     type: expense?.type || 'expense',
     amount: expense ? String(expense.amount) : '',
-    category: expense ? expense.category : 'food',
+    category: expense && expense.type !== 'income' ? expense.category : 'food',
     date: isoToday(expense ? expense.date : Date.now()),
     note: expense ? expense.note || '' : ''
   }));
@@ -29,6 +30,7 @@
   let date = $state(initial.date);
   let note = $state(initial.note);
   let error = $state('');
+  let adding = $state(false);
 
   onMount(() => {
     // Focus the amount field when the modal opens.
@@ -47,7 +49,7 @@
     }
     const [y, m, d] = date.split('-').map(Number);
     const ts = new Date(y, m - 1, d, 12, 0, 0, 0).getTime();
-    const payload = { type, amount: amt, category, date: ts, note };
+    const payload = { type, amount: amt, category: type === 'income' ? 'income' : category, date: ts, note };
     if (expense) updateTransaction(expense.id, payload);
     else addTransaction(payload);
     onClose();
@@ -57,7 +59,7 @@
 <Modal title={expense ? 'Edit transaction' : 'Add transaction'} onClose={onClose}>
   <div class="seg" style="width:100%;margin-bottom:16px">
     <button class={type === 'expense' ? 'on' : ''} onclick={() => (type = 'expense')} style="flex:1">Expense</button>
-    <button class={type === 'income' ? 'on' : ''} onclick={() => (type = 'income')} style="flex:1">Income</button>
+    <button class={type === 'income' ? 'on' : ''} onclick={() => (type = 'income')} style="flex:1">Allowance</button>
   </div>
 
   <div class="field">
@@ -66,23 +68,32 @@
   </div>
 
   <div class="row">
-    <div class="field">
-      <label for="cat">Category</label>
-      <select id="cat" class="select" bind:value={category}>
-        {#each CATEGORIES as c}
-          <option value={c.id}>{c.label}</option>
-        {/each}
-      </select>
-    </div>
+    {#if type === 'expense'}
+      <div class="field">
+        <label for="cat">Category</label>
+        <select id="cat" class="select" bind:value={category}>
+          {#each allCategories() as c}
+            <option value={c.id}>{c.label}</option>
+          {/each}
+        </select>
+        <button class="btn btn-ghost btn-sm" type="button" onclick={() => (adding = !adding)}>+ New category</button>
+      </div>
+    {/if}
     <div class="field">
       <label for="dt">Date</label>
       <input id="dt" class="input" type="date" bind:value={date} />
     </div>
   </div>
 
+  {#if adding && type === 'expense'}
+    <div class="field">
+      <CategoryForm onAdded={(id) => { category = id; adding = false; }} />
+    </div>
+  {/if}
+
   <div class="field">
-    <label for="note">Note (optional)</label>
-    <input id="note" class="input" type="text" placeholder="e.g. Lunch at CBTL" bind:value={note} />
+    <label for="note">Additional notes (optional)</label>
+    <input id="note" class="input" type="text" placeholder={type === 'income' ? 'e.g. From Mama' : 'e.g. Lunch at the canteen'} bind:value={note} />
   </div>
 
   {#if error}<div class="muted" style="color:var(--bad);font-size:12.5px;margin-bottom:10px">{error}</div>{/if}

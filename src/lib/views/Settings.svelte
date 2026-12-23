@@ -1,10 +1,12 @@
 <script>
-  import { app, updateSettings, resetAll } from '../store.svelte.js';
+  import { app, updateSettings, resetAll, setPeriod } from '../store.svelte.js';
   import { sync, clearAccount } from '../sync.svelte.js';
   import SyncCard from '../components/SyncCard.svelte';
   import Icon from '../components/Icon.svelte';
   import ThemeToggle from '../components/ThemeToggle.svelte';
   import { CURRENCIES } from '../format.js';
+  import { PERIODS, periodOf } from '../period.js';
+  import { SEASONS, season, setSeason } from '../season.svelte.js';
 
   let name = $derived(app.settings.name);
 
@@ -69,7 +71,15 @@
       </select>
     </div>
     <div class="field" style="margin-bottom:0">
-      <label for="inc">Monthly income</label>
+      <label for="per">Budget plan</label>
+      <select id="per" class="select" value={app.settings.budgetPeriod} onchange={(e) => setPeriod(e.target.value)}>
+        {#each Object.entries(PERIODS) as [id, p]}
+          <option value={id}>{p.label}</option>
+        {/each}
+      </select>
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label for="inc">{periodOf(app.settings).label} allowance</label>
       <input id="inc" class="input" type="number" min="0" step="0.01" value={app.settings.monthlyIncome || ''} oninput={setIncome} placeholder="0.00" />
     </div>
   </div>
@@ -87,6 +97,17 @@
         <ThemeToggle size={20} />
         <span class="muted" style="font-size:13px">Dark</span>
       </div>
+    </div>
+
+    <div class="field" style="margin-top:14px;margin-bottom:0">
+      <label for="ssn">Seasonal theme</label>
+      <select id="ssn" class="select" value={season.choice} onchange={(e) => setSeason(e.target.value)}>
+        <option value="auto">Automatic (follows the month)</option>
+        <option value="off">Off</option>
+        {#each Object.entries(SEASONS) as [id, s]}
+          <option value={id}>{s.label}</option>
+        {/each}
+      </select>
     </div>
 
     <div class="card-title" style="margin-top:18px">Data</div>

@@ -4,7 +4,12 @@
   import logo from '../../assets/logo.png';
 
   const contact = import.meta.env.VITE_CONTACT_EMAIL;
-  const mailto = `mailto:${contact}?subject=${encodeURIComponent('Access to your budget planner')}`;
+  // Opens a ready-made draft in Gmail's website instead of the computer's mail app.
+  const gmail =
+    'https://mail.google.com/mail/?view=cm&fs=1' +
+    `&to=${encodeURIComponent(contact)}` +
+    `&su=${encodeURIComponent('Access to your budget planner')}` +
+    `&body=${encodeURIComponent('Hi,\n\nCould you please give me access to your budget planner?\n\nThank you!')}`;
 </script>
 
 <main class="gate">
@@ -13,7 +18,7 @@
     <h1>This is a private project</h1>
     <p class="muted">Please contact the owner for more details.</p>
     {#if contact}
-      <a class="btn btn-primary gate-wide" href={mailto}><Icon name="mail" size={16} /> Email the owner</a>
+      <a class="btn btn-primary gate-wide" href={gmail} target="_blank" rel="noopener noreferrer"><Icon name="mail" size={16} /> Email the owner</a>
       <div class="muted gate-address">{contact}</div>
     {/if}
     <div class="hr"></div>

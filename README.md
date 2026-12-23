@@ -1,7 +1,8 @@
 # Ledgerly — Personal Budget Planner
 
 A clean, personal budget planner for one person. Built with **Svelte 5**, **Vite**, and
-**IndexedDB** — no backend, no accounts, nothing leaves your browser.
+**IndexedDB**. It works entirely in the browser; sign in to keep your phone and computer in
+step through **Supabase**.
 
 ## Features
 
@@ -21,6 +22,8 @@ A clean, personal budget planner for one person. Built with **Svelte 5**, **Vite
   - statistical anomaly detection.
 - **Settings** — your name, currency, monthly income, light/dark theme, JSON export,
   and a one-click reset.
+- **Sync** — sign in on each device to see the same transactions, budgets and settings.
+  Works offline and catches up when you reconnect.
 
 ## Getting started
 
@@ -33,6 +36,19 @@ Then open the URL Vite prints (usually http://localhost:5173/). On first run, th
 asks you to set your name/currency/income, then starts empty — the analytics and
 Insights fill in as you add your own transactions.
 
+## Sync setup
+
+The Supabase project settings are in `.env` (both values are public; remove the file to run
+without sync), and the database schema is in `supabase/migrations/`.
+
+1. In the Supabase dashboard, open **Authentication → Users → Add user → Create new user**.
+   Enter an email and a long password, and keep **Auto Confirm User** checked. New sign-ups
+   are turned off, so this is the only way to create an account.
+2. In the app, sign in under **Settings** (or from the welcome popup on a new device).
+
+Free Supabase projects pause after a week without use. The app keeps working on each device
+while paused; restore the project in the dashboard to resume syncing.
+
 ## Commands
 
 | Command             | What it does                              |
@@ -44,8 +60,12 @@ Insights fill in as you add your own transactions.
 ## How it works
 
 - **Storage** — all data (transactions, budgets, settings) lives in the browser’s
-  IndexedDB. Nothing is uploaded. Use **Settings → Export** to download a JSON backup,
-  or **Clear all data** to reset.
+  IndexedDB, so the app works without a connection. Use **Settings → Export** to download a
+  JSON backup, or **Clear all data** to reset (when signed in, this clears every device).
+- **Sync** — `src/lib/sync.svelte.js` sends local changes to Supabase and fetches changes
+  made elsewhere. The newest change to an item wins, and deletions are kept as markers so
+  they reach every device. Row level security limits each account to its own rows. The
+  theme stays per device.
 - **Analytics** — monthly/category/weekday/daily aggregates computed in
   `src/lib/analytics.js`.
 - **Machine learning** — `src/lib/ml.js` is a small, honest forecasting layer:
@@ -62,6 +82,7 @@ src/
   lib/
     store.svelte.js   reactive app store (single source of truth)
     db.js             tiny promise-based IndexedDB wrapper
+    sync.svelte.js    cross-device sync with Supabase
     categories.js     categories + colors
     format.js         currency symbols/locales, formatters
     date.js           month-key helpers (YYYY-MM)
@@ -72,6 +93,7 @@ src/
     views/            Dashboard, Expenses, Analytics, Budget, Insights, Settings
   app.css             design tokens, layout, cards, charts (light + dark)
   main.js             entry point
+supabase/migrations/  database tables and access rules
 index.html
 ```
 
@@ -79,5 +101,5 @@ index.html
 
 - Amounts are stored in the chosen base currency and displayed via the selected
   display currency’s symbol and locale.
-- The app is intentionally dependency-light: Svelte + Vite only. The charts are hand-
-  drawn SVG — no chart library.
+- The app is intentionally dependency-light: Svelte, Vite and the Supabase client (loaded
+  separately, only for sync). The charts are hand-drawn SVG — no chart library.

@@ -5,7 +5,7 @@
   import { shortDate } from '../date.js';
   import { deleteTransaction } from '../store.svelte.js';
 
-  let { items = [], currency = 'PHP', onEdit } = $props();
+  let { items = [], code = 'PHP', onEdit } = $props();
 
   function initial(label) {
     return (label || '?').trim().charAt(0).toUpperCase();
@@ -20,10 +20,10 @@
       </div>
       <div class="tx-main">
         <div class="tx-title">{t.note || cat(t.category).label}</div>
-        <div class="tx-meta">{shortDate(t.date)} · {cat(t.category).label}{t.type === 'income' ? ' · income' : ''}</div>
+        <div class="tx-meta">{shortDate(t.date)} · {t.type === 'income' ? 'Allowance' : cat(t.category).label}</div>
       </div>
       <div class="tx-amt" style={t.type === 'income' ? 'color:var(--good)' : ''}>
-        {t.type === 'income' ? '+' : '−'}{fmt(t.amount, currency)}
+        {t.type === 'income' ? '+' : '−'}{fmt(t.amount, code)}
       </div>
       <button class="tx-del" title="Edit" onclick={() => onEdit?.(t)} aria-label="Edit">
         <Icon name="edit" size={15} />

@@ -1,4 +1,4 @@
-import { CATEGORIES, cat } from './categories.js';
+import { allCategories, cat } from './categories.js';
 import {
   monthKey,
   rangeForMonth,
@@ -87,10 +87,10 @@ export function topMerchants(txs, key, n = 5) {
     .slice(0, n);
 }
 
-export function budgetProgress(txs, budgets, key) {
-  return CATEGORIES.map((c) => {
-    const spent = expensesIn(txs, key)
-      .filter((t) => t.category === c.id)
+export function budgetProgress(txs, budgets, range) {
+  return allCategories().map((c) => {
+    const spent = txs
+      .filter((t) => isExpense(t) && t.date >= range.start && t.date <= range.end && t.category === c.id)
       .reduce((s, t) => s + t.amount, 0);
     const budget = budgets[c.id] || 0;
     return {

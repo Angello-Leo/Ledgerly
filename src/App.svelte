@@ -1,16 +1,20 @@
 <script>
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { app, updateSettings } from './lib/store.svelte.js';
   import { sync, startSync } from './lib/sync.svelte.js';
   import PrivateGate from './lib/components/PrivateGate.svelte';
   import SyncPopup from './lib/components/SyncPopup.svelte';
   import { applyTheme } from './lib/theme.svelte.js';
   import { CURRENCIES } from './lib/format.js';
+  import { PERIODS } from './lib/period.js';
+  import { chargeDueSubscriptions } from './lib/subscriptions.js';
+  import Season from './lib/components/Season.svelte';
+  import Subscriptions from './lib/views/Subscriptions.svelte';
+  import logo from './assets/logo.png';
   import Nav from './lib/components/Nav.svelte';
   import BgCanvas from './lib/components/BgCanvas.svelte';
   import Modal from './lib/components/Modal.svelte';
   import AddExpenseModal from './lib/components/AddExpenseModal.svelte';
-  import Icon from './lib/components/Icon.svelte';
   import Dashboard from './lib/views/Dashboard.svelte';
   import Expenses from './lib/views/Expenses.svelte';
   import Analytics from './lib/views/Analytics.svelte';
@@ -27,6 +31,7 @@
   let obName = $state('');
   let obCurrency = $state('PHP');
   let obIncome = $state('');
+  let obPeriod = $state('weekly');
 
   // Offer setup once, and only after checking what the account already has online.
   const checkedOnline = $derived(!sync.enabled || sync.lastSynced > 0 || sync.error !== '');
@@ -37,6 +42,16 @@
       offered = true;
       showOnboard = true;
     }
+  });
+
+  // Deduct due subscriptions once the data is loaded (and synced, or known to be offline).
+  const canCharge = $derived(sync.access === 'open' && app.ready && checkedOnline);
+  $effect(() => {
+    if (!canCharge) return;
+    untrack(() => chargeDueSubscriptions());
+    // Check again every minute, in case the app stays open past midnight.
+    const timer = setInterval(chargeDueSubscriptions, 60_000);
+    return () => clearInterval(timer);
   });
 
   function parseHash() {
@@ -54,6 +69,7 @@
       updateSettings({
         name: obName.trim(),
         currency: obCurrency,
+        budgetPeriod: obPeriod,
         monthlyIncome: Math.max(0, parseFloat(obIncome) || 0),
         onboarded: true
       });
@@ -72,10 +88,11 @@
 </script>
 
 <BgCanvas />
+<Season />
 
 {#if sync.access === 'checking'}
   <div style="display:grid;place-items:center;height:100vh;color:var(--muted)">
-    <div class="flex"><span class="brand-mark"><Icon name="wallet" size={18} /></span> Loading your planner…</div>
+    <div class="flex"><img class="brand-logo" src={logo} alt="" /> Loading your planner…</div>
   </div>
 {:else if sync.access === 'locked'}
   <PrivateGate />
@@ -91,6 +108,8 @@
           <Analytics onAdd={openAdd} />
         {:else if route === 'budget'}
           <Budget />
+        {:else if route === 'subscriptions'}
+          <Subscriptions />
         {:else if route === 'insights'}
           <Insights onAdd={openAdd} />
         {:else if route === 'settings'}
@@ -129,9 +148,17 @@
         </select>
       </div>
       <div class="field">
-        <label for="obi">Monthly income</label>
+        <label for="obi">{PERIODS[obPeriod].label} allowance</label>
         <input id="obi" class="input" type="number" min="0" step="0.01" bind:value={obIncome} placeholder="0.00" />
       </div>
+    </div>
+    <div class="field">
+      <label for="obp">Budget plan</label>
+      <select id="obp" class="select" bind:value={obPeriod}>
+        {#each Object.entries(PERIODS) as [id, p]}
+          <option value={id}>{p.label}</option>
+        {/each}
+      </select>
     </div>
     <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px" onclick={finishOnboard} disabled={sync.busy}>
       {sync.busy ? 'Loading your data…' : 'Get started'}

@@ -50,7 +50,7 @@
       <div class="value">{fmt(spent, code)}</div>
     </div>
     <div class="card card-pad stat">
-      <div class="label">Income</div>
+      <div class="label">Allowance</div>
       <div class="value">{fmt(income, code)}</div>
     </div>
     <div class="card card-pad stat">

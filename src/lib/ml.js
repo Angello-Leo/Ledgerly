@@ -10,10 +10,11 @@
 // Everything is explained honestly in the UI (method + confidence), and it
 // degrades gracefully to a simple average when there isn't enough history.
 
-import { CATEGORIES, cat } from './categories.js';
+import { allCategories, cat } from './categories.js';
 import { parseMonth, addMonths, listMonths, monthKey } from './date.js';
 import { sumExpenses, sumIncome, expensesIn, budgetProgress, totalBudget } from './analytics.js';
 import { fmt } from './format.js';
+import { periodOf, periodRange } from './period.js';
 
 const DAY = 1000 * 60 * 60 * 24;
 
@@ -163,7 +164,7 @@ export function detectAnomalies(txs, zThresh = 2.4) {
     }
   }
   const keys = trackedMonths(txs, 6);
-  for (const c of CATEGORIES) {
+  for (const c of allCategories()) {
     const series = keys.map((k) => expensesIn(txs, k).filter((t) => t.category === c.id).reduce((s, t) => s + t.amount, 0));
     const last = series[series.length - 1];
     const prev = series.slice(0, -1);
@@ -217,17 +218,19 @@ export function generateInsights(txs, forecast, budgets, settings) {
 
   const curKey = monthKey();
   const spent = sumExpenses(txs, curKey);
-  const income = settings.monthlyIncome || sumIncome(txs, curKey);
-  const budget = totalBudget(budgets);
+  const period = periodOf(settings);
+  // Forecasts are monthly, so weekly amounts are converted to a monthly equivalent here.
+  const income = settings.monthlyIncome * period.perMonth || sumIncome(txs, curKey);
+  const budget = totalBudget(budgets) * period.perMonth;
   const code = settings.currency || 'PHP';
 
-  const over = budgetProgress(txs, budgets, curKey).filter((b) => b.over);
+  const over = budgetProgress(txs, budgets, periodRange(settings.budgetPeriod)).filter((b) => b.over);
   for (const o of over.slice(0, 3)) {
     out.push({
       id: 'over-' + o.id,
       kind: 'warn',
       title: `Over budget: ${o.label}`,
-      body: `You've spent ${fmt(o.spent, code)} of your ${fmt(o.budget, code)} ${o.label} budget this month.`
+      body: `You've spent ${fmt(o.spent, code)} of your ${fmt(o.budget, code)} ${o.label} budget this ${period.noun}.`
     });
   }
 
@@ -259,9 +262,9 @@ export function generateInsights(txs, forecast, budgets, settings) {
   if (income > 0) {
     const sr = (income - spent) / income;
     if (sr > 0.2)
-      out.push({ id: 'save', kind: 'good', title: 'Healthy savings rate', body: `You're keeping about ${(sr * 100).toFixed(0)}% of your income this month.` });
+      out.push({ id: 'save', kind: 'good', title: 'Healthy savings rate', body: `You're keeping about ${(sr * 100).toFixed(0)}% of your allowance this month.` });
     else if (sr < 0)
-      out.push({ id: 'neg', kind: 'warn', title: 'Spending exceeds income', body: `You've spent ${fmt(-(income - spent), code)} more than your income this month.` });
+      out.push({ id: 'neg', kind: 'warn', title: 'Spending exceeds allowance', body: `You've spent ${fmt(-(income - spent), code)} more than your allowance this month.` });
   }
 
   const cf = categoryForecasts(txs, 6);
@@ -296,7 +299,7 @@ export function generateInsights(txs, forecast, budgets, settings) {
       id: 'nobudget',
       kind: 'tip',
       title: 'Set a budget to stay accountable',
-      body: 'Add monthly limits per category on the Budget tab to unlock overspend alerts.'
+      body: 'Add limits per category on the Budget tab to unlock overspend alerts.'
     });
 
   out.push({

@@ -4,6 +4,8 @@
   import { toggleTheme, theme } from '../theme.svelte.js';
   import { app } from '../store.svelte.js';
 
+  import logo from '../../assets/logo.png';
+
   let { route = '', onNavigate } = $props();
 
   // The planner is named after whoever is signed in (Settings → Profile).
@@ -14,6 +16,7 @@
     { id: 'expenses', label: 'Expenses', icon: 'list' },
     { id: 'analytics', label: 'Analytics', icon: 'chart' },
     { id: 'budget', label: 'Budget', icon: 'target' },
+    { id: 'subscriptions', label: 'Subscriptions', short: 'Subs', icon: 'repeat' },
     { id: 'insights', label: 'Insights', icon: 'sparkles' },
     { id: 'settings', label: 'Settings', icon: 'settings' }
   ];
@@ -26,7 +29,7 @@
 
 <aside class="sidebar">
   <div class="brand">
-    <div class="brand-mark"><Icon name="wallet" size={19} /></div>
+    <img class="brand-logo" src={logo} alt="Logo" />
     <div class="brand-text">
       <div class="brand-name" title={owner}>{owner}</div>
       <div class="brand-sub">personal budget planner</div>
@@ -72,7 +75,7 @@
       onclick={(e) => go(e, it.id)}
     >
       <Icon name={it.icon} size={21} />
-      <span>{it.label}</span>
+      <span>{it.short || it.label}</span>
     </a>
   {/each}
   <button

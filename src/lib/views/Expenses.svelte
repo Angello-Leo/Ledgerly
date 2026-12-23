@@ -4,7 +4,7 @@
   import TxList from '../components/TxList.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt } from '../format.js';
-  import { CATEGORIES, cat } from '../categories.js';
+  import { allCategories, cat } from '../categories.js';
   import { expensesIn, sumExpenses, sumIncome } from '../analytics.js';
   import { todayKey, monthLabel, addMonths, formatDate } from '../date.js';
 
@@ -56,7 +56,7 @@
     <div class="flex" style="gap:10px;flex-wrap:wrap">
       <select class="select" style="width:auto" bind:value={catFilter}>
         <option value="all">All categories</option>
-        {#each CATEGORIES as c}<option value={c.id}>{c.label}</option>{/each}
+        {#each allCategories() as c}<option value={c.id}>{c.label}</option>{/each}
       </select>
       <input class="input" style="flex:1;min-width:150px" type="search" placeholder="Search note…" bind:value={query} />
     </div>
@@ -64,7 +64,7 @@
   <div class="hr"></div>
   <div class="flex between" style="font-size:13px">
     <span class="muted">{filtered.length} transaction{filtered.length === 1 ? '' : 's'} in {monthLabel(viewKey)}</span>
-    <span><b>{fmt(total, code)}</b> <span class="muted">spent · {fmt(income, code)} income</span></span>
+    <span><b>{fmt(total, code)}</b> <span class="muted">spent · {fmt(income, code)} allowance</span></span>
   </div>
 </div>
 

@@ -1,3 +1,5 @@
+import { app } from './store.svelte.js';
+
 // Default spending categories. Colors are chosen to read well in both light and dark.
 export const CATEGORIES = [
   { id: 'food',          label: 'Food & Dining',    color: '#f97316' },
@@ -14,8 +16,18 @@ export const CATEGORIES = [
   { id: 'other',         label: 'Other',            color: '#64748b' }
 ];
 
-export const catMap = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
+const catMap = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 
+// Built-in categories plus the ones you added (deleted ones are left out of lists).
+export function allCategories() {
+  return [...CATEGORIES, ...(app.settings.customCategories || []).filter((c) => !c.hidden)];
+}
+
+// Also finds deleted custom categories, so old expenses keep their name.
 export function cat(id) {
-  return catMap[id] || { id: id || 'other', label: id || 'Other', color: '#64748b' };
+  if (id === 'income') return { id, label: 'Allowance', color: '#10b981' };
+  return (
+    catMap[id] ||
+    (app.settings.customCategories || []).find((c) => c.id === id) || { id: id || 'other', label: id || 'Other', color: '#64748b' }
+  );
 }

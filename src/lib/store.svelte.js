@@ -1,11 +1,15 @@
 // Reactive app store (Svelte 5 runes module). Single source of truth.
 import * as db from './db.js';
+import { PERIODS, periodOf } from './period.js';
 
 const DEFAULT_SETTINGS = {
   name: '',
   currency: 'PHP',
   monthlyIncome: 0,
   monthStartDay: 1,
+  budgetPeriod: 'monthly',
+  customCategories: [],
+  subscriptions: [],
   onboarded: false
 };
 
@@ -77,7 +81,7 @@ export async function addTransaction(t) {
     note: (t.note || '').trim(),
     date: Number(t.date || now),
     createdAt: now,
-    updatedAt: now,
+    updatedAt: t.updatedAt ?? now,
     pending: true // not sent to your other devices yet
   };
   app.transactions.push(rec);
@@ -126,6 +130,33 @@ export function updateSettings(patch) {
   app.settings = { ...app.settings, ...patch };
   db.setMeta('settings', app.settings);
   return touchProfile();
+}
+
+// Switching weekly <-> monthly converts your allowance and limits to match.
+export function setPeriod(period) {
+  if (!PERIODS[period]) return;
+  const factor = periodOf(app.settings).perMonth / PERIODS[period].perMonth;
+  if (factor === 1) return;
+  const convert = (v) => Math.round((v || 0) * factor * 100) / 100;
+  for (const id of Object.keys(app.budgets)) app.budgets[id] = convert(app.budgets[id]);
+  db.setMeta('budgets', app.budgets);
+  // monthlyIncome now means "allowance per period" (old name kept so saved data still works)
+  return updateSettings({ budgetPeriod: period, monthlyIncome: convert(app.settings.monthlyIncome) });
+}
+
+export function addCategory(label, color) {
+  const name = label.trim();
+  if (!name) return null;
+  const list = app.settings.customCategories || [];
+  const id = 'c_' + Date.now().toString(36);
+  updateSettings({ customCategories: [...list, { id, label: name, color }] });
+  return id;
+}
+
+export function removeCategory(id) {
+  const list = app.settings.customCategories || [];
+  setBudget(id, 0);
+  return updateSettings({ customCategories: list.map((c) => (c.id === id ? { ...c, hidden: true } : c)) });
 }
 
 export function setCurrency(code) {

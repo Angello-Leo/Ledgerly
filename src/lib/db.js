@@ -4,6 +4,17 @@ const DB_VERSION = 1;
 
 let _db = null;
 let _openPromise = null;
+let _name = DB_NAME;
+
+// Each account keeps its own database, so one person's data never shows up for another.
+// Call with no argument for the original database.
+export function useDatabase(account) {
+  const name = account ? `${DB_NAME}-${account}` : DB_NAME;
+  if (name === _name) return;
+  _openPromise?.then((db) => db.close());
+  _openPromise = null;
+  _name = name;
+}
 
 // Cache the open *promise* so concurrent callers share a single connection
 // request. Opening IndexedDB multiple times at once (e.g. during init) can
@@ -11,7 +22,7 @@ let _openPromise = null;
 function open() {
   if (_openPromise) return _openPromise;
   _openPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    const req = indexedDB.open(_name, DB_VERSION);
     req.onupgradeneeded = (e) => {
       const db = e.target.result;
       if (!db.objectStoreNames.contains('transactions')) {

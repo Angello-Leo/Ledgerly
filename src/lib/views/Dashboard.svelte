@@ -1,5 +1,6 @@
 <script>
-  import { app } from '../store.svelte.js';
+  import { app, setPeriod } from '../store.svelte.js';
+  import { cat } from '../categories.js';
   import Icon from '../components/Icon.svelte';
   import Donut from '../components/Donut.svelte';
   import BarChart from '../components/BarChart.svelte';
@@ -7,15 +8,14 @@
   import Insights from '../components/Insights.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt, pct } from '../format.js';
-  import { periodOf, periodRange, sumRange } from '../period.js';
+  import { PERIODS, periodOf, periodRange, sumRange } from '../period.js';
   import {
-    categoryBreakdown,
     monthlyExpenseTotals,
     budgetProgress,
     totalBudget
   } from '../analytics.js';
   import { forecastNextMonth, generateInsights } from '../ml.js';
-  import { todayKey, monthLabel, shortMonth } from '../date.js';
+  import { todayKey, monthLabel, shortMonth, shortDate } from '../date.js';
 
   let { onAdd } = $props();
 
@@ -26,7 +26,21 @@
   const spent = $derived(sumRange(app.transactions, range));
   const income = $derived(app.settings.monthlyIncome || sumRange(app.transactions, range, 'income'));
   const budget = $derived(totalBudget(app.budgets));
-  const breakdown = $derived(categoryBreakdown(app.transactions, key));
+  const rangeLabel = $derived(
+    app.settings.budgetPeriod === 'weekly' ? `${shortDate(range.start)} – ${shortDate(range.end)}` : monthLabel(key)
+  );
+  // Spending per category for the week or month being shown.
+  const breakdown = $derived.by(() => {
+    const byCat = {};
+    for (const t of app.transactions) {
+      if (t.type === 'income' || t.date < range.start || t.date > range.end) continue;
+      byCat[t.category] = (byCat[t.category] || 0) + t.amount;
+    }
+    const rows = Object.entries(byCat)
+      .map(([id, value]) => ({ ...cat(id), value, pct: spent ? value / spent : 0 }))
+      .sort((a, b) => b.value - a.value);
+    return { total: spent, rows };
+  });
   const budgetLeft = $derived(budget > 0 ? Math.max(0, budget - spent) : Math.max(0, income - spent));
   const recent = $derived([...app.transactions].sort((a, b) => b.date - a.date).slice(0, 6));
   const forecast = $derived(forecastNextMonth(app.transactions));
@@ -41,11 +55,18 @@
 <div class="topbar">
   <div>
     <h1>Dashboard</h1>
-    <div class="sub">{monthLabel(key)}</div>
+    <div class="sub">{rangeLabel}</div>
   </div>
-  <button class="btn btn-primary" onclick={() => onAdd()}>
-    <Icon name="plus" size={16} /> Add expense
-  </button>
+  <div class="flex" style="gap:10px;flex-wrap:wrap">
+    <div class="seg">
+      {#each Object.entries(PERIODS) as [id, p]}
+        <button class={period === p ? 'on' : ''} onclick={() => setPeriod(id)}>{p.label}</button>
+      {/each}
+    </div>
+    <button class="btn btn-primary" onclick={() => onAdd()}>
+      <Icon name="plus" size={16} /> Add expense
+    </button>
+  </div>
 </div>
 
 {#if !hasData}
@@ -87,7 +108,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">Where it goes</div>
-          <div class="card-sub">{monthLabel(key)} by category</div>
+          <div class="card-sub">{rangeLabel} by category</div>
         </div>
       </div>
       <div class="flex" style="gap:22px;align-items:center;flex-wrap:wrap">

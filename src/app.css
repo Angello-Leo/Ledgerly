@@ -144,7 +144,13 @@ button {
   color: #fff;
   box-shadow: var(--shadow-sm);
 }
+.brand-text {
+  min-width: 0;
+}
 .brand-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 700;
   letter-spacing: -0.02em;
   font-size: 16px;
@@ -324,6 +330,10 @@ button {
 .btn-ghost:hover {
   background: var(--surface-2);
   color: var(--text);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 .btn-sm {
   padding: 7px 11px;
@@ -722,6 +732,82 @@ button {
   background: var(--brand-soft);
 }
 
+/* ---------- private screen ---------- */
+.gate {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px 14px;
+}
+.gate-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 28px 24px;
+  text-align: center;
+}
+.gate-card .brand-mark {
+  margin: 0 auto 14px;
+}
+.gate-card h1 {
+  font-size: 21px;
+  margin: 0 0 6px;
+}
+.gate-card p {
+  margin: 0 0 18px;
+}
+.gate-wide {
+  width: 100%;
+  justify-content: center;
+  text-decoration: none;
+}
+.gate-address {
+  font-size: 12px;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.gate-signin {
+  text-align: left;
+}
+.gate-signin .card-title {
+  margin-bottom: 12px;
+}
+
+/* ---------- "not in sync" popup ---------- */
+.sync-popup {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: min(380px, calc(100vw - 24px));
+  padding: 12px 10px 12px 14px;
+  box-shadow: var(--shadow-lg);
+}
+.sync-popup-icon {
+  color: var(--bad);
+  display: flex;
+}
+.sync-popup-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 12.5px;
+}
+.sync-popup-close {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
 /* ---------- responsive ---------- */
 .app {
   position: relative;
@@ -747,6 +833,10 @@ button {
   }
   .bottom-nav {
     display: flex;
+  }
+  .sync-popup {
+    right: 12px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
   }
   .main {
     max-width: 860px;

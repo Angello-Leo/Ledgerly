@@ -1,103 +1,170 @@
-// Cross-device sync through Supabase.
+// Sign-in, access and cross-device sync, all through Supabase.
 //
-// The app stays local-first: every change is saved in IndexedDB straight away, and sync
-// runs on top of that while you're signed in. Each pass sends what changed here, then
-// fetches what changed elsewhere. When the same item changed in two places, the newest
-// change wins. The database side is in supabase/migrations/.
+// Only people the owner has added in Supabase can use the site: sign-ups are turned off and
+// everyone else gets the private screen. The app itself stays local-first: every change is
+// saved in IndexedDB straight away, and sync runs on top of that. Each pass sends what
+// changed here, then fetches what changed elsewhere. When the same item changed in two
+// places, the newest change wins. The database side is in supabase/migrations/.
+import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import * as db from './db.js';
-import { load, onLocalChange, stampAfter, clearEverywhere } from './store.svelte.js';
+import { init, load, onLocalChange, stampAfter, clearEverywhere } from './store.svelte.js';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 const PAGE = 1000; // the most rows Supabase returns per request
 const OVERLAP = 5 * 60 * 1000; // re-read a little, in case writes landed out of order
+const REMEMBERED = 'budget-planner-account'; // localStorage: who is signed in on this device
 
 export const sync = $state({
   enabled: Boolean(SUPABASE_URL && SUPABASE_KEY),
-  email: '', // the signed-in account, or '' when signed out
+  access: 'checking', // then 'locked' (show the private screen) or 'open'
+  email: '',
   busy: false,
   lastSynced: 0,
-  error: ''
+  unsent: false, // changes made here that haven't reached the server yet
+  error: '' // why the last attempt failed: '' (it didn't), 'offline' or a message
 });
 
-let client; // loaded on demand, so the app stays light without it
-let userId = null;
-
-function getClient() {
-  client ||= import('@supabase/supabase-js')
-    .then(({ createClient }) => createClient(SUPABASE_URL, SUPABASE_KEY))
-    .catch((e) => {
-      client = undefined;
-      throw e;
-    });
-  return client;
+// A paused free project answers 540. Treat that like any other outage, so people stay
+// signed in and keep using the copy on their device.
+async function tolerantFetch(...args) {
+  const res = await fetch(...args);
+  return res.status === 540 ? new Response(res.body, { status: 503, headers: res.headers }) : res;
 }
 
-const friendly = (message) =>
-  /fetch/i.test(message) ? "Can't reach the server. Check your connection." : message;
+const supabase = sync.enabled ? createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: tolerantFetch } }) : null;
 
-let started;
+const friendly = (e) =>
+  isAuthRetryableFetchError(e) || e.status >= 500 || /fetch|load failed|networkerror/i.test(e.message)
+    ? "Can't reach the server."
+    : e.message;
 
-// Restores the session and starts listening. Safe to call again (e.g. after a failed load).
+let account = null; // whose data this page is showing
+let userId = null; // set once that data is open, which is when syncing may start
+let listening = false; // to other devices' changes, live
+
+// Decides whether this visitor gets in, then opens their data.
 export function startSync() {
-  if (!sync.enabled) return Promise.resolve();
-  started ||= listen().catch((e) => {
-    started = undefined;
-    throw e;
-  });
-  return started;
-}
+  if (!sync.enabled) {
+    // No Supabase settings: a local-only planner without accounts.
+    init().then(() => (sync.access = 'open'));
+    return;
+  }
+  // Someone who signed in on this device before gets straight in, even without a
+  // connection. If the server no longer accepts them, the page locks.
+  const remembered = recall();
+  if (remembered) openFor(remembered);
 
-async function listen() {
-  const supabase = await getClient();
-  let channel;
-
-  supabase.auth.onAuthStateChange((_event, session) => {
-    const id = session?.user.id ?? null;
-    sync.email = session?.user.email ?? '';
-    if (id === userId) return;
-    userId = id;
+  supabase.auth.onAuthStateChange((event, session) => {
     // Deferred: calling back into Supabase from inside this listener can deadlock it.
-    setTimeout(() => {
-      if (channel) supabase.removeChannel(channel);
-      channel = undefined;
-      sync.error = '';
-      sync.lastSynced = 0;
-      if (!id) return;
-      // Live updates from other devices. A fresh name each time: a channel that is still
-      // closing would otherwise be handed back and reject new listeners.
-      channel = supabase
-        .channel(`budget-sync-${Date.now()}`)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => schedule(500))
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => schedule(500))
-        .subscribe((status) => status === 'SUBSCRIBED' && syncNow());
-      syncNow();
-    });
+    setTimeout(() => authChanged(event, session?.user));
   });
-
-  onLocalChange(() => schedule(1000));
+  onLocalChange(() => {
+    sync.unsent = true;
+    schedule(1000);
+  });
   window.addEventListener('online', () => syncNow());
   window.addEventListener('offline', () => (sync.error = 'offline'));
   // Back on this tab: show edits made in other tabs, then fetch other devices' changes.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') load().then(syncNow);
+    if (userId && document.visibilityState === 'visible') load().then(syncNow);
   });
   // A fallback in case the live connection drops.
   setInterval(() => document.visibilityState === 'visible' && syncNow(), 60_000);
 }
 
+async function authChanged(event, user) {
+  if (user) {
+    openFor(user);
+    // The token may only now have been renewed, say after a start with no connection.
+    if (userId) listen();
+    return;
+  }
+  if (event === 'SIGNED_OUT') return lock();
+  if (event !== 'INITIAL_SESSION') return;
+  // No usable session. That's final, unless the server just couldn't be reached to renew it.
+  const { data, error } = await supabase.auth.getSession();
+  if (data.session) openFor(data.session.user);
+  else if (!account || !isAuthRetryableFetchError(error)) lock();
+}
+
+function lock() {
+  localStorage.removeItem(REMEMBERED);
+  if (account) location.reload(); // drop everything that's in memory
+  else sync.access = 'locked';
+}
+
+function openFor({ id, email }) {
+  localStorage.setItem(REMEMBERED, JSON.stringify({ id, email }));
+  if (account && account !== id) return location.reload(); // someone else signed in, in another tab
+  sync.email = email;
+  if (account) return;
+  account = id;
+  open(id);
+}
+
+function recall() {
+  try {
+    return JSON.parse(localStorage.getItem(REMEMBERED));
+  } catch {
+    return null;
+  }
+}
+
+async function open(id) {
+  try {
+    await useAccountData(id);
+  } catch (e) {
+    console.error('Could not open saved data', e);
+  }
+  await init();
+  sync.unsent = await hasUnsent().catch(() => false);
+  userId = id;
+  sync.access = 'open';
+  listen();
+  syncNow(); // every visit starts with a sync
+  checkStillAllowed();
+}
+
+// Data saved before accounts existed goes to whoever signs in on the device first.
+// Everyone else who signs in there gets a separate database.
+async function useAccountData(id) {
+  db.useDatabase();
+  const owner = (await db.getMeta('owner'))?.val ?? (await db.getMeta('sync'))?.val?.userId;
+  if (!owner || owner === id) await db.setMeta('owner', id);
+  else db.useDatabase(id);
+}
+
+// The owner may have removed this person since their last visit.
+async function checkStillAllowed() {
+  const { error } = await supabase.auth.getUser();
+  if ([401, 403, 404].includes(error?.status)) await supabase.auth.signOut({ scope: 'local' });
+}
+
+// Hear about other devices' changes as they happen. The channel has to join with this
+// person's token: one that joins before the token is ready receives nothing.
+async function listen() {
+  const { data } = await supabase.auth.getSession(); // renews an expired token first
+  if (!data.session || listening) return;
+  listening = true;
+  await supabase.realtime.setAuth();
+  supabase
+    .channel('budget-sync')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => schedule(500))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => schedule(500))
+    .subscribe((status) => status === 'SUBSCRIBED' && syncNow());
+}
+
 export async function signIn(email, password) {
-  await startSync();
-  const supabase = await getClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(friendly(error.message));
-  await syncNow();
+  if (error) throw new Error(friendly(error));
 }
 
 export async function signOut() {
-  await syncNow(); // send anything still waiting
-  const supabase = await getClient();
+  // Send anything still waiting, without hanging if there's no connection. Whatever isn't
+  // sent stays on this device and goes out the next time this person signs in here.
+  await Promise.race([syncNow(), new Promise((done) => setTimeout(done, 5000))]);
   await supabase.auth.signOut({ scope: 'local' });
 }
 
@@ -129,13 +196,15 @@ export function syncNow() {
     try {
       do {
         again = false;
-        await syncOnce(await getClient(), userId);
-      } while (again && userId);
+        await requireSession();
+        await syncOnce(userId);
+      } while (again);
+      sync.unsent = await hasUnsent();
       sync.lastSynced = Date.now();
       sync.error = '';
     } catch (e) {
       console.warn('Sync failed', e);
-      sync.error = navigator.onLine ? friendly(e.message) : 'offline';
+      sync.error = navigator.onLine ? friendly(e) : 'offline';
     } finally {
       sync.busy = false;
       running = null;
@@ -150,24 +219,35 @@ export function syncNow() {
   return running;
 }
 
-async function syncOnce(supabase, uid) {
+// Without a live session the server would only refuse, with a less helpful message.
+async function requireSession() {
+  const { data, error } = await supabase.auth.getSession();
+  if (!data.session) throw error ?? new Error('Please sign in again.');
+}
+
+async function hasUnsent() {
+  const rows = await db.getAllTx();
+  return rows.some((t) => t.pending) || Boolean((await db.getMeta('profileState'))?.val?.pending);
+}
+
+async function syncOnce(uid) {
   const state = (await db.getMeta('sync'))?.val;
   const first = state?.userId !== uid; // first time this device syncs with this account
 
   // Normally send first. On a first sync, look at what's already online before sending, so
   // a new device can't overwrite the account with its blank defaults.
-  if (!first) await push(supabase, uid);
-  const remote = await pull(supabase, first ? null : state.cursor);
+  if (!first) await push(uid);
+  const remote = await pull(first ? null : state.cursor);
   let changes = await db.mergeTx(remote.rows.map(fromRow), keepNewest);
   changes += await mergeProfile(remote.profile, first);
   if (first) await queueLocalOnly(remote.rows);
   await db.setMeta('sync', { userId: uid, cursor: remote.cursor });
-  if (first) await push(supabase, uid);
+  if (first) await push(uid);
   if (changes || first) await load();
 }
 
-const unwrap = ({ data, error }) => {
-  if (error) throw new Error(error.message);
+const unwrap = ({ data, error, status }) => {
+  if (error) throw Object.assign(new Error(error.message), { status });
   return data;
 };
 
@@ -197,7 +277,7 @@ const fromRow = (r) => ({
   pending: false
 });
 
-async function push(supabase, uid) {
+async function push(uid) {
   const pending = (await db.getAllTx()).filter((t) => t.pending);
   for (let i = 0; i < pending.length; i += PAGE) {
     const batch = pending.slice(i, i + PAGE);
@@ -228,7 +308,7 @@ function markSent(current, sent) {
 }
 
 // Transactions changed since `cursor` (all of them when null), plus the profile.
-async function pull(supabase, cursor) {
+async function pull(cursor) {
   const since = cursor && new Date(Date.parse(cursor) - OVERLAP).toISOString();
   const rows = [];
   for (;;) {

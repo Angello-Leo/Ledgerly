@@ -2,8 +2,12 @@
   import Icon from './Icon.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
   import { toggleTheme, theme } from '../theme.svelte.js';
+  import { app } from '../store.svelte.js';
 
   let { route = '', onNavigate } = $props();
+
+  // The planner is named after whoever is signed in (Settings → Profile).
+  const owner = $derived(app.settings.name?.trim() ? `${app.settings.name.trim()}'s` : 'My');
 
   const items = [
     { id: '', label: 'Dashboard', icon: 'dashboard' },
@@ -23,8 +27,8 @@
 <aside class="sidebar">
   <div class="brand">
     <div class="brand-mark"><Icon name="wallet" size={19} /></div>
-    <div>
-      <div class="brand-name">Jovel Angella's</div>
+    <div class="brand-text">
+      <div class="brand-name" title={owner}>{owner}</div>
       <div class="brand-sub">personal budget planner</div>
     </div>
   </div>

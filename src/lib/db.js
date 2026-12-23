@@ -64,6 +64,29 @@ export const getAllTx = () => unwrap(store('transactions', 'readonly').then((s) 
 export const putTx = (t) => unwrap(store('transactions', 'readwrite').then((s) => s.put(plain(t))));
 export const deleteTx = (id) => unwrap(store('transactions', 'readwrite').then((s) => s.delete(id)));
 
+// Read-modify-write several transactions in one atomic step, so an edit made while syncing
+// can't slip in between. `merge(current, item)` returns the row to store, null to remove
+// it, or undefined to leave it as is. Resolves to the number of rows changed.
+export async function mergeTx(items, merge) {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('transactions', 'readwrite');
+    const rows = tx.objectStore('transactions');
+    let changes = 0;
+    for (const item of items) {
+      rows.get(item.id).onsuccess = (e) => {
+        const next = merge(e.target.result, item);
+        if (next === undefined) return;
+        changes++;
+        if (next === null) rows.delete(item.id);
+        else rows.put(next);
+      };
+    }
+    tx.oncomplete = () => resolve(changes);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
 export async function getMeta(id) {
   try {
     return await unwrap(store('meta', 'readonly').then((s) => s.get(id)));

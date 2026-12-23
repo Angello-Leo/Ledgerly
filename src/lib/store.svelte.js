@@ -16,25 +16,39 @@ export const app = $state({
   settings: { ...DEFAULT_SETTINGS }
 });
 
+// Cross-device sync registers here to hear about local edits, which keeps network code out
+// of the store.
+let changed = () => {};
+export function onLocalChange(fn) {
+  changed = fn;
+}
+
+// An edit has to count as newer than the version it was made from, even if this device's
+// clock is behind the device that wrote that version.
+export const stampAfter = (previous) => Math.max(Date.now(), (previous || 0) + 1);
+
 export async function init() {
   try {
-    const [txs, budgetsMeta, settingsMeta, purgedMeta] = await Promise.all([
-      db.getAllTx(),
-      db.getMeta('budgets'),
-      db.getMeta('settings'),
-      db.getMeta('sampleDataPurged')
-    ]);
-    app.transactions = Array.isArray(txs) ? txs : [];
-    app.budgets = (budgetsMeta && budgetsMeta.val) || {};
-    if (settingsMeta && settingsMeta.val) {
-      app.settings = { ...DEFAULT_SETTINGS, ...settingsMeta.val };
-    }
-    if (!purgedMeta) await purgeSampleData();
+    await load();
+    if (!(await db.getMeta('sampleDataPurged'))) await purgeSampleData();
   } catch (e) {
     console.error('Failed to load data', e);
   } finally {
     app.ready = true;
   }
+}
+
+// (Re)read everything from IndexedDB. Deleted rows stay stored until your other devices
+// have heard about them, but are never shown.
+export async function load() {
+  const [txs, budgetsMeta, settingsMeta] = await Promise.all([
+    db.getAllTx(),
+    db.getMeta('budgets'),
+    db.getMeta('settings')
+  ]);
+  app.transactions = (Array.isArray(txs) ? txs : []).filter((t) => !t.deleted);
+  app.budgets = (budgetsMeta && budgetsMeta.val) || {};
+  app.settings = { ...DEFAULT_SETTINGS, ...(settingsMeta && settingsMeta.val) };
 }
 
 // One-time cleanup for browsers that loaded the old demo data. Those rows were
@@ -47,22 +61,28 @@ async function purgeSampleData() {
       new Date(t.date).setHours(0, 0, 0, 0) === t.date &&
       rows.some((o) => o !== t && Math.abs(o.createdAt - t.createdAt) < 1000)
   );
-  for (const t of sample) await deleteTransaction(t.id);
+  const ids = new Set(sample.map((t) => t.id));
+  app.transactions = rows.filter((t) => !ids.has(t.id));
+  for (const id of ids) await db.deleteTx(id); // never synced, so nothing to tell other devices
   await db.setMeta('sampleDataPurged', true);
 }
 
 export async function addTransaction(t) {
+  const now = Date.now();
   const rec = {
     id: t.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
     type: t.type || 'expense',
     amount: Math.abs(Number(t.amount) || 0),
     category: t.category || 'other',
     note: (t.note || '').trim(),
-    date: Number(t.date || Date.now()),
-    createdAt: Date.now()
+    date: Number(t.date || now),
+    createdAt: now,
+    updatedAt: now,
+    pending: true // not sent to your other devices yet
   };
   app.transactions.push(rec);
   await db.putTx(rec);
+  changed();
   return rec;
 }
 
@@ -72,24 +92,40 @@ export async function updateTransaction(id, patch) {
   app.transactions[i] = {
     ...app.transactions[i],
     ...patch,
-    amount: patch.amount != null ? Math.abs(Number(patch.amount) || 0) : app.transactions[i].amount
+    amount: patch.amount != null ? Math.abs(Number(patch.amount) || 0) : app.transactions[i].amount,
+    updatedAt: stampAfter(app.transactions[i].updatedAt),
+    pending: true
   };
   await db.putTx(app.transactions[i]);
+  changed();
 }
 
 export async function deleteTransaction(id) {
+  const t = app.transactions.find((x) => x.id === id);
+  if (!t) return;
   app.transactions = app.transactions.filter((x) => x.id !== id);
-  await db.deleteTx(id);
+  // Keep a hidden "deleted" copy so the deletion can reach your other devices.
+  await db.putTx({ ...t, deleted: true, updatedAt: stampAfter(t.updatedAt), pending: true });
+  changed();
+}
+
+// Settings and budgets sync together as one "profile".
+async function touchProfile() {
+  const previous = (await db.getMeta('profileState'))?.val;
+  await db.setMeta('profileState', { updatedAt: stampAfter(previous?.updatedAt), pending: true });
+  changed();
 }
 
 export function setBudget(category, amount) {
   app.budgets[category] = Math.max(0, Number(amount) || 0);
   db.setMeta('budgets', app.budgets);
+  return touchProfile();
 }
 
 export function updateSettings(patch) {
   app.settings = { ...app.settings, ...patch };
   db.setMeta('settings', app.settings);
+  return touchProfile();
 }
 
 export function setCurrency(code) {
@@ -103,4 +139,12 @@ export async function resetAll() {
   app.settings = { ...DEFAULT_SETTINGS };
   db.setMeta('budgets', app.budgets);
   db.setMeta('settings', app.settings);
+}
+
+// "Clear all data" while signed in: record every deletion so other devices drop them too.
+export async function clearEverywhere() {
+  for (const t of [...app.transactions]) await deleteTransaction(t.id);
+  app.budgets = {};
+  await db.setMeta('budgets', app.budgets);
+  await updateSettings({ ...DEFAULT_SETTINGS });
 }

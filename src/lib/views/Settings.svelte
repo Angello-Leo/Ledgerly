@@ -1,5 +1,7 @@
 <script>
   import { app, updateSettings, resetAll } from '../store.svelte.js';
+  import { sync, clearAccount } from '../sync.svelte.js';
+  import SyncCard from '../components/SyncCard.svelte';
   import Icon from '../components/Icon.svelte';
   import ThemeToggle from '../components/ThemeToggle.svelte';
   import { CURRENCIES } from '../format.js';
@@ -31,7 +33,11 @@
     URL.revokeObjectURL(url);
   }
   function clearAll() {
-    if (confirm('Delete all transactions, budgets and settings? This cannot be undone.')) resetAll();
+    if (sync.email) {
+      if (confirm('Delete all transactions, budgets and settings from your account? They will be removed from every device. This cannot be undone.')) clearAccount();
+    } else if (confirm('Delete all transactions, budgets and settings on this device? This cannot be undone.')) {
+      resetAll();
+    }
   }
 </script>
 
@@ -41,6 +47,10 @@
     <div class="sub">Personalize your planner</div>
   </div>
 </div>
+
+{#if sync.enabled}
+  <div style="margin-bottom:16px"><SyncCard /></div>
+{/if}
 
 <div class="grid cols-2">
   <div class="card card-pad">
@@ -70,7 +80,7 @@
     <div class="flex between">
       <div>
         <div style="font-weight:600;font-size:14px">Theme</div>
-        <div class="muted" style="font-size:12.5px">Light or dark, saved automatically</div>
+        <div class="muted" style="font-size:12.5px">Light or dark, remembered on this device</div>
       </div>
       <div class="flex" style="gap:8px">
         <span class="muted" style="font-size:13px">Light</span>
@@ -84,7 +94,7 @@
     <div class="flex between wrap" style="gap:10px">
       <div>
         <div style="font-weight:600;font-size:13.5px">{app.transactions.length} transactions</div>
-        <div class="muted" style="font-size:12px">stored locally on this device</div>
+        <div class="muted" style="font-size:12px">{sync.email ? 'synced to your account' : 'stored locally on this device'}</div>
       </div>
       <div class="flex" style="gap:8px">
         <button class="btn btn-sm" onclick={exportData}><Icon name="download" size={15} /> Export</button>
@@ -99,7 +109,8 @@
 <div class="card card-pad mt">
   <div class="card-title">About this app</div>
   <div class="muted" style="font-size:13px;margin-top:8px;line-height:1.6">
-    A personal budget planner built with Svelte. All data lives in your browser (IndexedDB) — nothing is uploaded.
+    A personal budget planner built with Svelte. Your data is saved in this browser (IndexedDB). When you're signed
+    in, a copy is also kept in your private Supabase database so your devices match.
     The <b>Insights</b> tab runs a small forecasting model (Holt-Winters-style seasonal regression) plus anomaly and
     recurring-charge detection, fully on-device.
   </div>

@@ -2,12 +2,14 @@
   import { untrack } from 'svelte';
   import { app } from '../store.svelte.js';
   import Icon from '../components/Icon.svelte';
+  import Calendar from '../components/Calendar.svelte';
+  import TxList from '../components/TxList.svelte';
   import Donut from '../components/Donut.svelte';
   import SavingsChart from '../components/SavingsChart.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt, pct } from '../format.js';
   import { shortDate, formatDate } from '../date.js';
-  import { VIEWS } from '../period.js';
+  import { VIEWS, sumRange } from '../period.js';
   import { history } from '../history.js';
   import { cat } from '../categories.js';
 
@@ -18,11 +20,21 @@
 
   const code = $derived(app.settings.currency || 'PHP');
   const noun = $derived(VIEWS[view].noun);
-  // Any day inside the week, month or year you want to look at.
-  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  let picked = $state(iso(new Date()));
-  let picker = $state();
-  const anchor = $derived(new Date(`${picked}T12:00:00`));
+  // The calendar, and the single day chosen on it (null = no day chosen).
+  let calendarOpen = $state(false);
+  let picked = $state(null);
+  const anchor = $derived(picked ? new Date(picked) : new Date());
+  const dayRange = $derived(picked ? { start: picked, end: new Date(picked).setHours(23, 59, 59, 999) } : null);
+  const dayItems = $derived(
+    dayRange
+      ? app.transactions.filter((t) => t.date >= dayRange.start && t.date <= dayRange.end).sort((a, b) => b.date - a.date)
+      : []
+  );
+
+  function pick(day) {
+    picked = day;
+    calendarOpen = false;
+  }
   const data = $derived(history(app.transactions, view, undefined, anchor));
   const current = $derived(data[data.length - 1]);
   const title = $derived(
@@ -32,16 +44,6 @@
         ? String(anchor.getFullYear())
         : anchor.toLocaleString('en-US', { month: 'long', year: 'numeric' })
   );
-  const isNow = $derived(Date.now() >= current?.range.start && Date.now() <= current?.range.end);
-
-  function openCalendar() {
-    try {
-      picker.showPicker();
-    } catch {
-      picker.focus();
-      picker.click();
-    }
-  }
 
   const rows = $derived.by(() => {
     const byCat = {};
@@ -66,23 +68,16 @@
         <button class={view === id ? 'on' : ''} onclick={() => (view = id)}>{p.label}</button>
       {/each}
     </div>
-    <div style="position:relative">
-      <button class="btn btn-sm" type="button" onclick={openCalendar} aria-label="Choose a {noun}" title="Choose a {noun}">
-        <Icon name="calendar" size={16} />
-      </button>
-      <input
-        bind:this={picker}
-        type="date"
-        tabindex="-1"
-        aria-label="Pick a date"
-        value={picked}
-        onchange={(e) => (picked = e.target.value || iso(new Date()))}
-        style="position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none"
-      />
-    </div>
-    {#if !isNow}
-      <button class="btn btn-sm btn-ghost" type="button" onclick={() => (picked = iso(new Date()))}>This {noun}</button>
-    {/if}
+    <button
+      class="btn btn-sm"
+      type="button"
+      onclick={() => (calendarOpen = !calendarOpen)}
+      aria-label="Calendar"
+      aria-expanded={calendarOpen}
+      title="Pick a day"
+    >
+      <Icon name="calendar" size={16} />
+    </button>
   </div>
 </div>
 
@@ -93,8 +88,34 @@
     </EmptyState>
   </div>
 {:else}
+  {#if calendarOpen}
+    <div class="card card-pad" style="margin-bottom:16px">
+      <Calendar {picked} transactions={app.transactions} onPick={pick} />
+    </div>
+  {/if}
+
+  {#if picked}
+    <div class="card card-pad" style="margin-bottom:16px">
+      <div class="card-head">
+        <div class="card-title">{new Date(picked).toLocaleDateString('en-US', { weekday: 'long' })}, {formatDate(picked)}</div>
+        <button class="btn btn-sm btn-ghost" type="button" onclick={() => (picked = null)}>Close</button>
+      </div>
+      <div class="flex wrap" style="gap:28px;margin-bottom:8px">
+        <div>
+          <div class="muted" style="font-size:12.5px">Earned</div>
+          <b class="mono" style="font-size:20px;color:var(--good)">{fmt(sumRange(app.transactions, dayRange, 'income'), code)}</b>
+        </div>
+        <div>
+          <div class="muted" style="font-size:12.5px">Spent</div>
+          <b class="mono" style="font-size:20px;color:var(--bad)">{fmt(sumRange(app.transactions, dayRange), code)}</b>
+        </div>
+      </div>
+      <TxList items={dayItems} {code} onEdit={onAdd} />
+    </div>
+  {/if}
+
   <div class="card card-pad">
-    <div class="card-head"><div class="card-title">Spent and saved</div><div class="card-sub">{data.length} {noun}s up to your choice</div></div>
+    <div class="card-head"><div class="card-title">Spent and saved</div><div class="card-sub">{picked ? `${data.length} ${noun}s up to the day you chose` : `last ${data.length} ${noun}s`}</div></div>
     <SavingsChart {data} {code} />
   </div>
 

@@ -1,6 +1,5 @@
 <script>
   import Icon from './Icon.svelte';
-  import ThemeToggle from './ThemeToggle.svelte';
   import { toggleTheme, theme } from '../theme.svelte.js';
   import { app } from '../store.svelte.js';
 
@@ -60,10 +59,10 @@
       <Icon name="settings" size={18} />
       Settings
     </a>
-    <div class="flex" style="padding:4px 6px">
-      <ThemeToggle />
-      <span class="muted" style="font-size:12px">Theme</span>
-    </div>
+    <button type="button" class="nav-item" style="background:none;font-family:inherit;width:100%" onclick={toggleTheme}>
+      <Icon name={theme.value === 'dark' ? 'sun' : 'moon'} size={18} />
+      {theme.value === 'dark' ? 'Light mode' : 'Dark mode'}
+    </button>
   </div>
 </aside>
 

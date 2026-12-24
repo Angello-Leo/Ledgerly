@@ -11,6 +11,8 @@
   import Season from './lib/components/Season.svelte';
   import Subscriptions from './lib/views/Subscriptions.svelte';
   import logo from './assets/logo.png';
+  import AllowancePrompt from './lib/components/AllowancePrompt.svelte';
+  import { todayKey } from './lib/date.js';
   import Nav from './lib/components/Nav.svelte';
   import BgCanvas from './lib/components/BgCanvas.svelte';
   import Modal from './lib/components/Modal.svelte';
@@ -44,13 +46,25 @@
     }
   });
 
+  // Ask about the allowance on the 1st, or the first time the app is opened that month.
+  let month = $state(todayKey());
+  const askAllowance = $derived(
+    canAsk() && app.settings.onboarded && app.settings.monthlyIncome > 0 && app.settings.allowanceConfirmed !== month
+  );
+  function canAsk() {
+    return sync.access === 'open' && app.ready && checkedOnline;
+  }
+
   // Deduct due subscriptions once the data is loaded (and synced, or known to be offline).
   const canCharge = $derived(sync.access === 'open' && app.ready && checkedOnline);
   $effect(() => {
     if (!canCharge) return;
     untrack(() => chargeDueSubscriptions());
     // Check again every minute, in case the app stays open past midnight.
-    const timer = setInterval(chargeDueSubscriptions, 60_000);
+    const timer = setInterval(() => {
+      month = todayKey();
+      chargeDueSubscriptions();
+    }, 60_000);
     return () => clearInterval(timer);
   });
 
@@ -127,6 +141,10 @@
 
 {#if modalOpen}
   <AddExpenseModal expense={modalEdit} startType={modalType} onClose={() => (modalOpen = false)} />
+{/if}
+
+{#if askAllowance && !modalOpen && !showOnboard}
+  <AllowancePrompt {month} />
 {/if}
 
 {#if showOnboard}

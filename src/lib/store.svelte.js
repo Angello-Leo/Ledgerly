@@ -11,6 +11,7 @@ const DEFAULT_SETTINGS = {
   customCategories: [],
   customWallets: [],
   walletStart: {},
+  allowanceConfirmed: '',
   subscriptions: [],
   onboarded: false
 };

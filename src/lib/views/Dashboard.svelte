@@ -18,7 +18,7 @@
     app.settings.budgetPeriod === 'weekly' ? `${shortDate(range.start)} – ${shortDate(range.end)}` : monthLabel(todayKey())
   );
   const spent = $derived(sumRange(app.transactions, range));
-  const allowance = $derived(app.settings.monthlyIncome || sumRange(app.transactions, range, 'income'));
+  const allowance = $derived(sumRange(app.transactions, range, 'income'));
   const budget = $derived(totalBudget(app.budgets));
   // What you can still spend: your budget if you set one, otherwise your allowance.
   const limit = $derived(budget || allowance);

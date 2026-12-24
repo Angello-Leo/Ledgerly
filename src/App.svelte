@@ -31,7 +31,6 @@
   // onboarding form
   let obName = $state('');
   let obCurrency = $state('PHP');
-  let obIncome = $state('');
   let obPeriod = $state('weekly');
 
   // Offer setup once, and only after checking what the account already has online.
@@ -72,7 +71,6 @@
         name: obName.trim(),
         currency: obCurrency,
         budgetPeriod: obPeriod,
-        monthlyIncome: Math.max(0, parseFloat(obIncome) || 0),
         onboarded: true
       });
     }
@@ -148,10 +146,6 @@
             <option value={c.code}>{c.code} — {c.label}</option>
           {/each}
         </select>
-      </div>
-      <div class="field">
-        <label for="obi">{PERIODS[obPeriod].label} allowance</label>
-        <input id="obi" class="input" type="number" min="0" step="0.01" bind:value={obIncome} placeholder="0.00" />
       </div>
     </div>
     <div class="field">

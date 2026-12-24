@@ -12,6 +12,10 @@ const DEFAULT_SETTINGS = {
   customWallets: [],
   walletStart: {},
   allowanceConfirmed: '',
+  allowanceWallet: '',
+  allowanceEvery: 'monthly',
+  allowanceNone: '',
+  allowanceMuted: false,
   subscriptions: [],
   onboarded: false
 };
@@ -137,16 +141,23 @@ export function updateSettings(patch) {
   return touchProfile();
 }
 
-// Switching weekly <-> monthly converts your allowance and limits to match.
+// Switching weekly <-> monthly converts your limits. The allowance has its own setting.
 export function setPeriod(period) {
   if (!PERIODS[period]) return;
   const factor = periodOf(app.settings).perMonth / PERIODS[period].perMonth;
   if (factor === 1) return;
-  const convert = (v) => Math.round((v || 0) * factor * 100) / 100;
-  for (const id of Object.keys(app.budgets)) app.budgets[id] = convert(app.budgets[id]);
+  for (const id of Object.keys(app.budgets)) app.budgets[id] = Math.round((app.budgets[id] || 0) * factor * 100) / 100;
   db.setMeta('budgets', app.budgets);
-  // monthlyIncome now means "allowance per period" (old name kept so saved data still works)
-  return updateSettings({ budgetPeriod: period, monthlyIncome: convert(app.settings.monthlyIncome) });
+  return updateSettings({ budgetPeriod: period });
+}
+
+// Put this week's or month's allowance into a wallet. The fixed id stops it being added twice.
+export async function receiveAllowance(key, amount, wallet, every) {
+  const id = `allow-${key}`;
+  await updateSettings({ monthlyIncome: amount, allowanceWallet: wallet, allowanceEvery: every, allowanceConfirmed: key });
+  if (app.transactions.some((t) => t.id === id)) return;
+  const note = `${PERIODS[every].label} allowance`;
+  await addTransaction({ id, type: 'income', amount, category: 'income', wallet, note });
 }
 
 export function addCategory(label, color) {

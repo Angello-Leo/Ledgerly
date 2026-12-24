@@ -1,45 +1,79 @@
 <script>
+  import { untrack } from 'svelte';
   import Modal from './Modal.svelte';
-  import { app, updateSettings } from '../store.svelte.js';
+  import WalletPicker from './WalletPicker.svelte';
+  import { app, updateSettings, receiveAllowance } from '../store.svelte.js';
+  import { allWallets } from '../wallets.js';
   import { fmt } from '../format.js';
-  import { periodOf } from '../period.js';
+  import { PERIODS, allowanceKey } from '../period.js';
 
-  let { month } = $props();
+  let { onLater } = $props();
   const code = $derived(app.settings.currency || 'PHP');
-  const period = $derived(periodOf(app.settings));
 
-  let editing = $state(false);
+  // Start with what was chosen last time.
+  const saved = untrack(() => ({ ...app.settings }));
+  let every = $state(saved.allowanceEvery || 'monthly');
+  let wallet = $state(untrack(() => (allWallets().some((w) => w.id === saved.allowanceWallet) ? saved.allowanceWallet : '')));
+  let changing = $state(!(saved.monthlyIncome > 0));
   let amount = $state('');
+  let mute = $state(false);
+  let error = $state('');
 
-  const keep = () => updateSettings({ allowanceConfirmed: month });
+  const noun = $derived(PERIODS[every].noun);
 
-  function edit() {
-    amount = String(app.settings.monthlyIncome);
-    editing = true;
+  function add() {
+    const value = changing ? parseFloat(amount) : app.settings.monthlyIncome;
+    if (!(value > 0)) error = 'Enter an amount greater than zero.';
+    else if (!wallet) error = 'Choose a wallet.';
+    else {
+      receiveAllowance(allowanceKey(every), value, wallet, every);
+      if (mute) updateSettings({ allowanceMuted: true });
+    }
   }
-  function save(e) {
-    e.preventDefault();
-    const value = parseFloat(amount);
-    if (value >= 0) updateSettings({ monthlyIncome: value, allowanceConfirmed: month });
+
+  function none() {
+    const key = allowanceKey(every);
+    updateSettings({ allowanceEvery: every, allowanceConfirmed: key, allowanceNone: key, allowanceMuted: mute });
+  }
+
+  function close() {
+    if (mute) updateSettings({ allowanceMuted: true });
+    else onLater();
   }
 </script>
 
-<Modal title="New month" onClose={keep}>
-  {#if editing}
-    <form onsubmit={save}>
-      <div class="field">
-        <label for="na">New {period.label.toLowerCase()} allowance</label>
-        <input id="na" class="input" type="number" min="0" step="0.01" required bind:value={amount} />
-      </div>
-      <button class="btn btn-primary" type="submit">Save</button>
-    </form>
+<Modal title="Your allowance" onClose={close}>
+  <div style="font-size:12.5px;font-weight:650;margin-bottom:6px">How often do you get it?</div>
+  <div class="seg" style="width:100%;margin-bottom:14px">
+    {#each Object.entries(PERIODS) as [id, p]}
+      <button class={every === id ? 'on' : ''} aria-pressed={every === id} onclick={() => (every = id)} style="flex:1">{p.label}</button>
+    {/each}
+  </div>
+
+  {#if changing}
+    <div class="field">
+      <label for="na">Allowance amount</label>
+      <input id="na" class="input" type="number" min="0" step="0.01" placeholder="0.00" bind:value={amount} />
+    </div>
   {:else}
-    <p style="margin:0 0 16px">
-      Your allowance is set to <b>{fmt(app.settings.monthlyIncome, code)}</b> per {period.noun}. Continue with it this month, or edit it?
-    </p>
-    <div class="flex between">
-      <button class="btn" onclick={edit}>Edit</button>
-      <button class="btn btn-primary" onclick={keep}>Continue</button>
+    <div class="flex between wrap" style="margin-bottom:14px">
+      <span>Add <b>{fmt(app.settings.monthlyIncome, code)}</b> for this {noun}?</span>
+      <button class="btn btn-sm" onclick={() => (changing = true)}>No, change it</button>
     </div>
   {/if}
+
+  <WalletPicker bind:value={wallet} label="Which wallet should it go to?" />
+  {#if error}<div style="color:var(--bad);font-size:12.5px;margin-bottom:10px">{error}</div>{/if}
+
+  <button class="btn btn-primary" style="width:100%;justify-content:center" onclick={add}>
+    {changing ? 'Add this amount' : 'Yes, add it'}
+  </button>
+  <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:6px" onclick={none}>
+    I have no set allowance for this {noun}
+  </button>
+
+  <label class="flex" style="gap:8px;margin-top:14px;font-size:12.5px">
+    <input type="checkbox" bind:checked={mute} />
+    <span class="muted">Don't ask me about my allowance again</span>
+  </label>
 </Modal>

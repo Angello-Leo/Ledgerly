@@ -25,3 +25,10 @@ export function sumRange(txs, range, type = 'expense') {
     .filter((t) => t.date >= range.start && t.date <= range.end)
     .reduce((s, t) => s + t.amount, 0);
 }
+
+// A name for the current allowance week (its Monday) or month, e.g. "w-2026-12-21" or "2026-12".
+export function allowanceKey(every, now = new Date()) {
+  const d = new Date(periodRange(every, now).start);
+  const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return every === 'weekly' ? `w-${month}-${String(d.getDate()).padStart(2, '0')}` : month;
+}

@@ -12,7 +12,7 @@
   import Subscriptions from './lib/views/Subscriptions.svelte';
   import logo from './assets/logo.png';
   import AllowancePrompt from './lib/components/AllowancePrompt.svelte';
-  import { todayKey } from './lib/date.js';
+  import { allowanceKey } from './lib/period.js';
   import Nav from './lib/components/Nav.svelte';
   import BgCanvas from './lib/components/BgCanvas.svelte';
   import Modal from './lib/components/Modal.svelte';
@@ -27,7 +27,7 @@
   let route = $state('');
   let modalOpen = $state(false);
   let modalEdit = $state(null);
-  let modalType = $state('expense');
+  let allowanceLater = $state(false);
   let showOnboard = $state(false);
 
   // onboarding form
@@ -46,10 +46,13 @@
     }
   });
 
-  // Ask about the allowance on the 1st, or the first time the app is opened that month.
-  let month = $state(todayKey());
+  // Ask about the allowance every Monday or on the 1st, or the first time the app is opened after that.
+  let now = $state(new Date());
   const askAllowance = $derived(
-    canAsk() && app.settings.onboarded && app.settings.monthlyIncome > 0 && app.settings.allowanceConfirmed !== month
+    canAsk() &&
+      app.settings.onboarded &&
+      !app.settings.allowanceMuted &&
+      app.settings.allowanceConfirmed !== allowanceKey(app.settings.allowanceEvery, now)
   );
   function canAsk() {
     return sync.access === 'open' && app.ready && checkedOnline;
@@ -62,7 +65,7 @@
     untrack(() => chargeDueSubscriptions());
     // Check again every minute, in case the app stays open past midnight.
     const timer = setInterval(() => {
-      month = todayKey();
+      now = new Date();
       chargeDueSubscriptions();
     }, 60_000);
     return () => clearInterval(timer);
@@ -73,8 +76,7 @@
     return h;
   }
 
-  function openAdd(expense = null, type = 'expense') {
-    modalType = type;
+  function openAdd(expense = null) {
     modalEdit = expense;
     modalOpen = true;
   }
@@ -140,11 +142,11 @@
 {/if}
 
 {#if modalOpen}
-  <AddExpenseModal expense={modalEdit} startType={modalType} onClose={() => (modalOpen = false)} />
+  <AddExpenseModal expense={modalEdit} onClose={() => (modalOpen = false)} />
 {/if}
 
-{#if askAllowance && !modalOpen && !showOnboard}
-  <AllowancePrompt {month} />
+{#if askAllowance && !allowanceLater && !modalOpen && !showOnboard}
+  <AllowancePrompt onLater={() => (allowanceLater = true)} />
 {/if}
 
 {#if showOnboard}

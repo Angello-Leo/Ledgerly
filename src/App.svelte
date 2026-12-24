@@ -11,6 +11,7 @@
   import Season from './lib/components/Season.svelte';
   import Subscriptions from './lib/views/Subscriptions.svelte';
   import logo from './assets/logo.png';
+  import SetPassword from './lib/components/SetPassword.svelte';
   import AllowancePrompt from './lib/components/AllowancePrompt.svelte';
   import { allowanceKey } from './lib/period.js';
   import Nav from './lib/components/Nav.svelte';
@@ -145,11 +146,13 @@
   <AddExpenseModal expense={modalEdit} onClose={() => (modalOpen = false)} />
 {/if}
 
-{#if askAllowance && !allowanceLater && !modalOpen && !showOnboard}
+{#if sync.needsPassword && sync.access === 'open'}
+  <SetPassword />
+{:else if askAllowance && !allowanceLater && !modalOpen && !showOnboard}
   <AllowancePrompt onLater={() => (allowanceLater = true)} />
 {/if}
 
-{#if showOnboard}
+{#if showOnboard && !sync.needsPassword}
   <Modal title="Welcome to Ledgerly" onClose={finishOnboard}>
     <p class="muted" style="font-size:13.5px;margin:0 0 16px">
       A quick setup so your planner feels like yours. You can change everything later in Settings.

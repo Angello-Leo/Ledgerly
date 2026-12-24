@@ -16,7 +16,13 @@ const PAGE = 1000; // the most rows Supabase returns per request
 const OVERLAP = 5 * 60 * 1000; // re-read a little, in case writes landed out of order
 const REMEMBERED = 'budget-planner-account'; // localStorage: who is signed in on this device
 
+// An invite or password-reset link signs the person in, but they still need a password.
+// Note it now, because Supabase removes it from the address as soon as it starts.
+const NEW_PASSWORD = 'budget-planner-new-password';
+if (/[#&]type=(invite|recovery)/.test(location.hash)) sessionStorage.setItem(NEW_PASSWORD, '1');
+
 export const sync = $state({
+  needsPassword: Boolean(sessionStorage.getItem(NEW_PASSWORD)),
   enabled: Boolean(SUPABASE_URL && SUPABASE_KEY),
   access: 'checking', // then 'locked' (show the private screen) or 'open'
   email: '',
@@ -159,6 +165,13 @@ async function listen() {
 export async function signIn(email, password) {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw new Error(friendly(error));
+}
+
+export async function setPassword(password) {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw new Error(friendly(error));
+  sessionStorage.removeItem(NEW_PASSWORD);
+  sync.needsPassword = false;
 }
 
 export async function signOut() {

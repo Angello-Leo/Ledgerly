@@ -5,10 +5,9 @@
   import CategoryForm from './CategoryForm.svelte';
   import { allCategories } from '../categories.js';
   import WalletPicker from './WalletPicker.svelte';
-  import WalletSettings from './WalletSettings.svelte';
   import { addTransaction, updateTransaction } from '../store.svelte.js';
 
-  let { expense = null, startType = 'expense', onClose } = $props();
+  let { expense = null, onClose } = $props();
 
   const isoToday = (ts) => {
     const d = ts ? new Date(ts) : new Date();
@@ -19,7 +18,7 @@
   // initializing state from the prop at mount is exactly what we want — no
   // need to stay in sync with the prop later.
   const initial = untrack(() => ({
-    type: expense?.type || startType,
+    type: expense?.type || 'expense',
     amount: expense ? String(expense.amount) : '',
     category: expense && expense.type === 'expense' ? expense.category : 'food',
     wallet: expense ? expense.wallet || 'cash' : '',
@@ -85,11 +84,12 @@
 </script>
 
 <Modal title={expense ? 'Edit transaction' : 'Add transaction'} onClose={onClose}>
-  <div class="seg" style="width:100%;margin-bottom:16px">
-    <button class={type === 'expense' ? 'on' : ''} onclick={() => (type = 'expense')} style="flex:1">Expense</button>
-    <button class={type === 'income' ? 'on' : ''} onclick={() => (type = 'income')} style="flex:1">Allowance</button>
-    <button class={type === 'transfer' ? 'on' : ''} onclick={() => (type = 'transfer')} style="flex:1">Transfer</button>
-  </div>
+  {#if initial.type !== 'income'}
+    <div class="seg" style="width:100%;margin-bottom:16px">
+      <button class={type === 'expense' ? 'on' : ''} onclick={() => (type = 'expense')} style="flex:1">Expense</button>
+      <button class={type === 'transfer' ? 'on' : ''} onclick={() => (type = 'transfer')} style="flex:1">Transfer</button>
+    </div>
+  {/if}
 
   <div class="field">
     <label for="amt">Amount</label>
@@ -102,9 +102,6 @@
   />
   {#if type === 'transfer'}
     <WalletPicker bind:value={toWallet} label="To which wallet?" />
-  {/if}
-  {#if type === 'income'}
-    <WalletSettings />
   {/if}
   {#if type === 'transfer' && !expense}
     <div class="field">

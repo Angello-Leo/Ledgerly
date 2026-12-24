@@ -1,4 +1,5 @@
 <script>
+  import PasswordInput from './PasswordInput.svelte';
   import { signIn } from '../sync.svelte.js';
 
   let email = $state('');
@@ -27,7 +28,7 @@
   </div>
   <div class="field">
     <label for="si-pass">Password</label>
-    <input id="si-pass" class="input" type="password" autocomplete="current-password" bind:value={password} required />
+    <PasswordInput id="si-pass" autocomplete="current-password" bind:value={password} required />
   </div>
   {#if error}<div role="alert" style="color:var(--bad);font-size:12.5px;margin-bottom:10px">{error}</div>{/if}
   <button class="btn btn-primary" type="submit" disabled={busy} style="width:100%;justify-content:center">

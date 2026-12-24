@@ -1,4 +1,5 @@
 <script>
+  import PasswordInput from './PasswordInput.svelte';
   import Modal from './Modal.svelte';
   import { setPassword } from '../sync.svelte.js';
 
@@ -30,11 +31,11 @@
   <form onsubmit={submit}>
     <div class="field">
       <label for="np">New password</label>
-      <input id="np" class="input" type="password" autocomplete="new-password" minlength="8" required bind:value={password} />
+      <PasswordInput id="np" autocomplete="new-password" minlength="8" required bind:value={password} />
     </div>
     <div class="field">
       <label for="np2">Type it again</label>
-      <input id="np2" class="input" type="password" autocomplete="new-password" minlength="8" required bind:value={again} />
+      <PasswordInput id="np2" autocomplete="new-password" minlength="8" required bind:value={again} />
     </div>
     {#if error}<div role="alert" style="color:var(--bad);font-size:12.5px;margin-bottom:10px">{error}</div>{/if}
     <button class="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>

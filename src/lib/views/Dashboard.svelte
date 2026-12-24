@@ -4,7 +4,7 @@
   import TxList from '../components/TxList.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt, pct } from '../format.js';
-  import { PERIODS, periodOf, periodRange, sumRange, allowanceKey } from '../period.js';
+  import { PERIODS, periodOf, periodRange, sumRange } from '../period.js';
   import { totalBudget } from '../analytics.js';
   import Modal from '../components/Modal.svelte';
   import WalletSettings from '../components/WalletSettings.svelte';
@@ -20,18 +20,12 @@
     app.settings.budgetPeriod === 'weekly' ? `${shortDate(range.start)} – ${shortDate(range.end)}` : monthLabel(todayKey())
   );
   const spent = $derived(sumRange(app.transactions, range));
-  // The saved allowance, converted to the week or month shown (unless you said you have none).
-  const expected = $derived.by(() => {
-    const every = app.settings.allowanceEvery || 'monthly';
-    if (app.settings.allowanceNone === allowanceKey(every)) return 0;
-    return ((app.settings.monthlyIncome || 0) * PERIODS[every].perMonth) / period.perMonth;
-  });
-  const allowance = $derived(expected || sumRange(app.transactions, range, 'income'));
+  // The budget only counts categories that have a limit, the same as the Budget page.
   const budget = $derived(totalBudget(app.budgets));
-  // What you can still spend: your budget if you set one, otherwise your allowance.
-  const limit = $derived(budget || allowance);
-  const left = $derived(limit - spent);
-  const used = $derived(limit > 0 ? spent / limit : 0);
+  const budgetSpent = $derived(
+    sumRange(app.transactions.filter((t) => app.budgets[t.category] > 0), range)
+  );
+  const left = $derived(budget - budgetSpent);
   let walletFilter = $state('all');
   let editWallets = $state(false);
   const wallets = $derived(allWallets().map((w) => ({ ...w, balance: balanceOf(w.id) })));
@@ -62,15 +56,28 @@
 </div>
 
 <div class="card card-pad stat">
-  <div class="label">{left < 0 ? 'Over by' : 'Left to spend'} this {period.noun}</div>
-  <div class="value" style="font-size:38px;color:{left < 0 ? 'var(--bad)' : 'var(--text)'}">{fmt(Math.abs(left), code)}</div>
-  <div class="bar mt">
-    <span style="width:{pct(Math.min(1, used))};background:{left < 0 ? 'var(--bad)' : 'var(--brand)'}"></span>
-  </div>
-  <div class="flex between wrap mt-s muted" style="font-size:13px">
-    <span>Spent {fmt(spent, code)}</span>
-    <span>{budget ? 'Budget' : 'Allowance'} {fmt(limit, code)}</span>
-  </div>
+  <div class="label">Total money</div>
+  <div class="value" style="font-size:38px;color:{total < 0 ? 'var(--bad)' : 'var(--text)'}">{fmt(total, code)}</div>
+  <div class="hr"></div>
+  {#if budget > 0}
+    <div class="flex between wrap">
+      <b style="font-size:14px">Budget this {period.noun}</b>
+      <span style="font-size:14px;color:{left < 0 ? 'var(--bad)' : 'var(--text)'}">
+        {left < 0 ? `Over by ${fmt(-left, code)}` : `${fmt(left, code)} left`} of {fmt(budget, code)}
+      </span>
+    </div>
+    <div class="bar mt-s">
+      <span style="width:{pct(Math.min(1, budgetSpent / budget))};background:{left < 0 ? 'var(--bad)' : 'var(--brand)'}"></span>
+    </div>
+    {#if left > total}
+      <div class="mt-s" style="font-size:13px;color:var(--warn)">Your budget left is more than the money you have.</div>
+    {/if}
+  {:else}
+    <div class="muted" style="font-size:13.5px">
+      No budget yet. <a href="#/budget" style="color:var(--brand-strong)">Set one</a>
+    </div>
+  {/if}
+  <div class="muted mt-s" style="font-size:13px">Total spent this {period.noun}: {fmt(spent, code)}</div>
 </div>
 
 <div class="card card-pad mt">

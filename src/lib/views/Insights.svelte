@@ -1,124 +1,109 @@
 <script>
   import { app } from '../store.svelte.js';
   import Icon from '../components/Icon.svelte';
+  import Donut from '../components/Donut.svelte';
   import BarChart from '../components/BarChart.svelte';
-  import InsightsList from '../components/Insights.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt, pct } from '../format.js';
-  import { monthlyExpenseTotals } from '../analytics.js';
-  import { analyze } from '../ml.js';
-  import { shortMonth, formatDate, todayKey, monthLabel } from '../date.js';
-  import { cat } from '../categories.js';
+  import {
+    categoryBreakdown,
+    dailySeries,
+    weekdayAvg,
+    topMerchants,
+    sumExpenses,
+    sumIncome
+  } from '../analytics.js';
+  import { todayKey, monthLabel, daysInMonth } from '../date.js';
 
   let { onAdd } = $props();
 
+  const key = $derived(todayKey());
   const code = $derived(app.settings.currency || 'PHP');
-  const result = $derived(analyze(app.transactions, app.budgets, app.settings));
-  const forecast = $derived(result.forecast);
-  const chartData = $derived(
-    monthlyExpenseTotals(app.transactions, 12)
-      .map((m) => ({ label: shortMonth(m.key), value: m.total }))
-      .concat([{ label: 'Next', value: forecast.predicted, color: 'var(--brand-2)' }])
+  const breakdown = $derived(categoryBreakdown(app.transactions, key));
+  const daily = $derived(
+    dailySeries(app.transactions, key).map((v, i) => ({ label: String(i + 1), value: v }))
   );
-  const maxCat = $derived(Math.max(1, ...result.categories.map((c) => c.predicted)));
-  const anomalies = $derived(result.anomalies);
-  const recurring = $derived(result.recurring);
+  const week = $derived(weekdayAvg(app.transactions).map((d) => ({ label: d.day, value: d.avg })));
+  const merchants = $derived(topMerchants(app.transactions, key, 6));
+  const spent = $derived(sumExpenses(app.transactions, key));
+  const income = $derived(sumIncome(app.transactions, key));
+  const hasData = $derived(app.transactions.length > 0);
 </script>
 
 <div class="topbar">
   <div>
-    <h1>Insights</h1>
-    <div class="sub">Forecasts & suggestions from your spending patterns</div>
+    <h1>Analytics</h1>
+    <div class="sub">{monthLabel(key)} · what your money is doing</div>
   </div>
 </div>
 
-{#if app.transactions.length === 0}
+{#if !hasData}
   <div class="card card-pad">
-    <EmptyState title="No data to learn from yet" sub="Add a few months of expenses for forecasts and tips." icon="sparkles">
+    <EmptyState title="Nothing to analyze yet" sub="Add expenses to unlock charts and patterns." icon="chart">
       <button class="btn btn-primary" onclick={() => onAdd()}>Add an expense</button>
     </EmptyState>
   </div>
 {:else}
   <div class="grid cols-3">
-    <div class="card card-pad stat span-2">
-      <div class="flex between wrap" style="gap:12px">
-        <div>
-          <div class="label">Projected spend · {monthLabel(forecast.nextKey)}</div>
-          <div class="value">{fmt(forecast.predicted, code)}</div>
-          <div class="delta {forecast.trendPct >= 0 ? 'up' : 'down'}">
-            {forecast.trendPct >= 0 ? '▲' : '▼'} {pct(Math.abs(forecast.trendPct))} monthly trend
-          </div>
-        </div>
-        <div style="text-align:right">
-          <span class="pill" style="background:{forecast.confidence > 0.5 ? 'var(--good-soft)' : 'var(--warn-soft)'};color:{forecast.confidence > 0.5 ? 'var(--good)' : 'var(--warn)'}">
-            {Math.round(forecast.confidence * 100)}% confidence
-          </span>
-          <div class="muted" style="font-size:12.5px;margin-top:8px">
-            range {fmt(forecast.lower, code, { compact: true })}–{fmt(forecast.upper, code, { compact: true })}
-          </div>
-          <div class="muted" style="font-size:12px">model: {forecast.method}</div>
-        </div>
-      </div>
-      <div class="mt"><BarChart data={chartData} format={(v) => fmt(v, code, { compact: true })} height={200} /></div>
+    <div class="card card-pad stat">
+      <div class="label">Spent</div>
+      <div class="value">{fmt(spent, code)}</div>
     </div>
-
-    <div class="card card-pad">
-      <div class="card-title">Suggestions</div>
-      <div class="mt-s"><InsightsList insights={result.insights} /></div>
+    <div class="card card-pad stat">
+      <div class="label">Money in</div>
+      <div class="value">{fmt(income, code)}</div>
+    </div>
+    <div class="card card-pad stat">
+      <div class="label">Net</div>
+      <div class="value" style={income - spent >= 0 ? 'color:var(--good)' : 'color:var(--bad)'}>
+        {fmt(income - spent, code)}
+      </div>
     </div>
   </div>
 
   <div class="grid cols-2 mt">
     <div class="card card-pad">
-      <div class="card-head"><div class="card-title">Where you'll spend next month</div><div class="card-sub">top categories</div></div>
-      {#each result.categories as c}
-        <div class="tx" style="padding:11px 2px">
-          <div class="tx-icon" style="background:{c.color}22;color:{c.color}">{c.label.charAt(0)}</div>
-          <div class="tx-main">
-            <div class="tx-title">{c.label}</div>
-            <div class="bar mt-s"><span style="width:{pct(c.predicted / maxCat)};background:{c.color}"></span></div>
-          </div>
-          <div style="text-align:right;white-space:nowrap">
-            <div class="tx-amt">{fmt(c.predicted, code)}</div>
-            <div class="muted" style="font-size:11.5px">{c.trendPct > 0.08 ? '▲ rising' : c.trendPct < -0.08 ? '▼ easing' : 'steady'}</div>
-          </div>
+      <div class="card-head"><div class="card-title">Category breakdown</div><div class="card-sub">{monthLabel(key)}</div></div>
+      <div class="flex" style="gap:22px;align-items:center;flex-wrap:wrap">
+        <Donut segments={breakdown.rows} centerTop={fmt(breakdown.total, code, { compact: true })} centerSub="total" />
+        <div class="legend" style="flex:1;min-width:190px">
+          {#each breakdown.rows as r}
+            <div class="legend-item">
+              <span class="dot" style="background:{r.color}"></span>
+              <span style="flex:1">{r.label}</span>
+              <b class="mono">{fmt(r.value, code, { compact: true })}</b>
+              <span class="muted">{pct(r.pct)}</span>
+            </div>
+          {/each}
         </div>
-      {:else}
-        <div class="muted" style="font-size:13.5px">Not enough history per category yet.</div>
-      {/each}
+      </div>
     </div>
 
-    <div class="grid" style="gap:16px;align-content:start">
-      <div class="card card-pad">
-        <div class="card-head"><div class="card-title">Recurring charges</div><div class="card-sub">likely monthly</div></div>
-        {#each recurring as r}
-          <div class="tx" style="padding:10px 2px">
-            <div class="tx-icon" style="background:var(--brand-soft);color:var(--brand-strong)"><Icon name="calendar" size={15} /></div>
-            <div class="tx-main">
-              <div class="tx-title">{r.note || cat(r.category).label}</div>
-              <div class="tx-meta">next ~{formatDate(r.nextDate)}</div>
-            </div>
-            <div class="tx-amt">{fmt(r.amount, code)}</div>
-          </div>
-        {:else}
-          <div class="muted" style="font-size:13.5px">No recurring pattern detected.</div>
-        {/each}
-      </div>
+    <div class="card card-pad">
+      <div class="card-head"><div class="card-title">Daily spending</div><div class="card-sub">day of month</div></div>
+      <BarChart data={daily} format={(v) => fmt(v, code, { compact: true })} height={210} />
+    </div>
+  </div>
 
-      <div class="card card-pad">
-        <div class="card-head"><div class="card-title">Unusual activity</div><div class="card-sub">statistical outliers</div></div>
-        {#each anomalies as a}
-          <div class="tx" style="padding:10px 2px">
-            <div class="tx-icon" style="background:var(--warn-soft);color:var(--warn)"><Icon name="alert" size={15} /></div>
-            <div class="tx-main">
-              <div class="tx-title">{a.reason}</div>
-              {#if a.tx}<div class="tx-meta">{a.tx.note || cat(a.tx.category).label} · {formatDate(a.tx.date)}</div>{/if}
-            </div>
+  <div class="grid cols-2 mt">
+    <div class="card card-pad">
+      <div class="card-head"><div class="card-title">Weekday patterns</div><div class="card-sub">avg spend by day</div></div>
+      <BarChart data={week} format={(v) => fmt(v, code, { compact: true })} height={200} />
+    </div>
+
+    <div class="card card-pad">
+      <div class="card-head"><div class="card-title">Top merchants</div><div class="card-sub">by amount this month</div></div>
+      {#each merchants as m}
+        <div class="tx" style="padding:10px 2px">
+          <div class="tx-main">
+            <div class="tx-title">{m.name}</div>
+            <div class="bar mt-s"><span style="width:{pct(m.value / merchants[0].value)};background:var(--brand)"></span></div>
           </div>
-        {:else}
-          <div class="muted" style="font-size:13.5px">Nothing unusual — your spending looks normal.</div>
-        {/each}
-      </div>
+          <div class="tx-amt">{fmt(m.value, code)}</div>
+        </div>
+      {:else}
+        <div class="muted" style="padding:10px 2px;font-size:13.5px">No merchant data yet.</div>
+      {/each}
     </div>
   </div>
 {/if}

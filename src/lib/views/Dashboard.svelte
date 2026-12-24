@@ -6,6 +6,7 @@
   import { fmt, pct } from '../format.js';
   import { PERIODS, periodOf, periodRange, sumRange } from '../period.js';
   import { totalBudget } from '../analytics.js';
+  import AddFundsModal from '../components/AddFundsModal.svelte';
   import Modal from '../components/Modal.svelte';
   import WalletSettings from '../components/WalletSettings.svelte';
   import { allWallets, balanceOf, usesWallet } from '../wallets.js';
@@ -37,6 +38,7 @@
   });
   let walletFilter = $state('all');
   let editWallets = $state(false);
+  let addFunds = $state(false);
   const wallets = $derived(allWallets().map((w) => ({ ...w, balance: balanceOf(w.id) })));
   const total = $derived(wallets.reduce((s, w) => s + w.balance, 0));
   const recent = $derived(
@@ -93,7 +95,10 @@
 <div class="card card-pad mt">
   <div class="card-head">
     <div class="card-title">Wallets</div>
-    <button class="btn btn-sm" onclick={() => (editWallets = true)}><Icon name="edit" size={14} /> Edit wallets</button>
+    <div class="flex wrap" style="gap:8px">
+      <button class="btn btn-sm btn-primary" onclick={() => (addFunds = true)}><Icon name="plus" size={14} /> Add funds</button>
+      <button class="btn btn-sm" onclick={() => (editWallets = true)}><Icon name="edit" size={14} /> Edit wallets</button>
+    </div>
   </div>
   <div class="flex wrap" style="gap:10px">
     {#each [{ id: 'all', label: 'All wallets', balance: total }, ...wallets] as w (w.id)}
@@ -126,4 +131,8 @@
   <Modal title="Edit wallets" onClose={() => (editWallets = false)}>
     <WalletSettings />
   </Modal>
+{/if}
+
+{#if addFunds}
+  <AddFundsModal onClose={() => (addFunds = false)} />
 {/if}

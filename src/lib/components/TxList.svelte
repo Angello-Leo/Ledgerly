@@ -13,9 +13,11 @@
     if (t.type === 'transfer') {
       return { label: `${walletName(t.wallet)} → ${walletName(t.toWallet)}`, color: '#64748b', meta: 'Transfer', sign: '' };
     }
-    const c = cat(t.type === 'income' ? 'income' : t.category);
+    const c = cat(t.type === 'income' && t.category !== 'funds' ? 'income' : t.category);
     return { label: c.label, color: c.color, meta: `${c.label} · ${walletName(t.wallet)}`, sign: t.type === 'income' ? '+' : '−' };
   }
+
+  const rows = $derived(items.map((t) => ({ t, v: look(t) })));
 
   function initial(label) {
     return (label || '?').trim().charAt(0).toUpperCase();
@@ -23,8 +25,7 @@
 </script>
 
 <div>
-  {#each items as t (t.id)}
-    {@const v = look(t)}
+  {#each rows as { t, v } (t.id)}
     <div class="tx">
       <div class="tx-icon" style="background:{v.color}22;color:{v.color}">{t.type === 'transfer' ? '⇄' : initial(v.label)}</div>
       <div class="tx-main">

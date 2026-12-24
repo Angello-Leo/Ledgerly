@@ -66,7 +66,8 @@
     const payload = {
       type,
       amount: amt,
-      category: type === 'expense' ? category : type,
+      // Editing money in keeps what it was: allowance or added funds.
+      category: type === 'expense' ? category : type === 'income' ? expense.category : type,
       wallet,
       toWallet: type === 'transfer' ? toWallet : null,
       date: ts,

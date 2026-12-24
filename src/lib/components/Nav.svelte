@@ -20,8 +20,15 @@
     { id: 'settings', label: 'Settings', icon: 'settings' }
   ];
 
+  // Phones show four main tabs. Everything else is under "More".
+  const tabs = items.slice(0, 4);
+  const extra = items.slice(4);
+  let moreOpen = $state(false);
+  const inMore = $derived(extra.some((it) => it.id === route));
+
   function go(e, id) {
     e.preventDefault();
+    moreOpen = false;
     onNavigate(id);
   }
 </script>
@@ -66,22 +73,39 @@
   </div>
 </aside>
 
+<svelte:window onkeydown={(e) => e.key === 'Escape' && (moreOpen = false)} />
+
+{#if moreOpen}
+  <button type="button" class="more-shade" onclick={() => (moreOpen = false)} aria-label="Close menu"></button>
+  <div class="more-menu" id="more-menu">
+    {#each extra as it}
+      <a href="#/{it.id}" class={{ active: route === it.id }} onclick={(e) => go(e, it.id)}>
+        <Icon name={it.icon} size={20} />
+        <span>{it.label}</span>
+      </a>
+    {/each}
+    <button type="button" onclick={toggleTheme}>
+      <Icon name={theme.value === 'dark' ? 'sun' : 'moon'} size={20} />
+      <span>{theme.value === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+    </button>
+  </div>
+{/if}
+
 <nav class="bottom-nav" aria-label="Primary">
-  {#each items as it}
-    <a
-      href="#/{it.id}"
-      class="{route === it.id ? 'active' : ''}"
-      onclick={(e) => go(e, it.id)}
-    >
-      <Icon name={it.icon} size={21} />
-      <span>{it.short || it.label}</span>
+  {#each tabs as it}
+    <a href="#/{it.id}" class={{ active: route === it.id && !moreOpen }} onclick={(e) => go(e, it.id)}>
+      <Icon name={it.icon} size={22} />
+      <span>{it.id === '' ? 'Home' : it.label}</span>
     </a>
   {/each}
   <button
-    class="nav-action {theme.value === 'dark' ? 'active' : ''}"
-    onclick={toggleTheme}
-    aria-label="Toggle theme"
+    type="button"
+    class={['more-tab', { active: moreOpen || inMore }]}
+    onclick={() => (moreOpen = !moreOpen)}
+    aria-expanded={moreOpen}
+    aria-controls="more-menu"
   >
-    <Icon name={theme.value === 'dark' ? 'moon' : 'sun'} size={21} />
+    <Icon name="more" size={22} />
+    <span>More</span>
   </button>
 </nav>

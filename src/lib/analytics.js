@@ -9,7 +9,7 @@ import {
 } from './date.js';
 
 export function isExpense(t) {
-  return t.type !== 'income';
+  return t.type !== 'income' && t.type !== 'transfer';
 }
 export function isIncome(t) {
   return t.type === 'income';

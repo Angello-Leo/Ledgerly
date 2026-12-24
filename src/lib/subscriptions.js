@@ -46,6 +46,7 @@ export async function chargeDueSubscriptions() {
             type: 'expense',
             amount: sub.amount,
             category: 'subscriptions',
+            wallet: sub.wallet,
             note: sub.name,
             date: date.getTime(),
             updatedAt: date.getTime() // so your own edits and deletes always win

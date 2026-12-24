@@ -4,6 +4,7 @@
   import Icon from '../components/Icon.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt } from '../format.js';
+  import { allWallets, walletName } from '../wallets.js';
   import { formatDate } from '../date.js';
 
   const code = $derived(app.settings.currency || 'PHP');
@@ -16,6 +17,7 @@
   let frequency = $state('monthly');
   let start = $state(isoDate());
   let error = $state('');
+  let wallet = $state('cash');
 
   async function add(e) {
     e.preventDefault();
@@ -25,7 +27,7 @@
       return;
     }
     error = '';
-    const sub = { id: Date.now().toString(36), name: name.trim(), amount, frequency, start, last: '', active: true };
+    const sub = { id: Date.now().toString(36), name: name.trim(), amount, wallet, frequency, start, last: '', active: true };
     await updateSettings({ subscriptions: [...subs, sub] });
     name = '';
     price = '';
@@ -84,6 +86,12 @@
       <input id="sd" class="input" type="date" bind:value={start} />
     </div>
   </div>
+  <div class="field">
+    <label for="sw">Pay from</label>
+    <select id="sw" class="select" bind:value={wallet}>
+      {#each allWallets() as w}<option value={w.id}>{w.label}</option>{/each}
+    </select>
+  </div>
   <div class="muted" style="font-size:12.5px;margin-bottom:10px">
     Today or an earlier date is deducted right away, including any payments since then.
   </div>
@@ -97,7 +105,7 @@
       <div class="tx-icon" style="background:var(--brand-soft);color:var(--brand-strong)"><Icon name="repeat" size={15} /></div>
       <div class="tx-main">
         <div class="tx-title">{s.name}</div>
-        <div class="tx-meta">{FREQUENCIES[s.frequency]} · {s.active ? 'next ' + formatDate(nextPayment(s)) : 'paused'}</div>
+        <div class="tx-meta">{FREQUENCIES[s.frequency]} · {walletName(s.wallet)} · {s.active ? 'next ' + formatDate(nextPayment(s)) : 'paused'}</div>
       </div>
       <div class="tx-amt">{fmt(s.amount, code)}</div>
       <button class="btn btn-sm" onclick={() => toggle(s)}>{s.active ? 'Pause' : 'Resume'}</button>

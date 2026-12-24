@@ -131,7 +131,7 @@ export function categoryForecasts(txs, topN = 6) {
   const keys = trackedMonths(txs, 12);
   const cats = {};
   for (const t of txs) {
-    if (t.type === 'income') continue;
+    if (t.type === 'income' || t.type === 'transfer') continue;
     const k = monthKey(new Date(t.date));
     if (!cats[t.category]) cats[t.category] = Object.fromEntries(keys.map((kk) => [kk, 0]));
     cats[t.category][k] = (cats[t.category][k] || 0) + t.amount;
@@ -150,7 +150,7 @@ export function categoryForecasts(txs, topN = 6) {
 
 export function detectAnomalies(txs, zThresh = 2.4) {
   const cutoff = Date.now() - 90 * DAY;
-  const recent = txs.filter((t) => t.type !== 'income' && t.date >= cutoff);
+  const recent = txs.filter((t) => t.type !== 'income' && t.type !== 'transfer' && t.date >= cutoff);
   const amounts = recent.map((t) => t.amount);
   const m = mean(amounts);
   const sd = stdev(amounts);
@@ -181,7 +181,7 @@ export function detectRecurring(txs) {
   const cutoff = Date.now() - 200 * DAY;
   const groups = {};
   for (const t of txs) {
-    if (t.type === 'income') continue;
+    if (t.type === 'income' || t.type === 'transfer') continue;
     if (t.date < cutoff) continue;
     const key = t.category + '|' + Math.round(t.amount);
     (groups[key] ||= []).push(t);

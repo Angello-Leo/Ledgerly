@@ -1,11 +1,11 @@
 <script>
-  import { app, setBudget, setPeriod, removeCategory } from '../store.svelte.js';
+  import { app, setBudget, setPeriod, removeCategory, updateSettings } from '../store.svelte.js';
   import Icon from '../components/Icon.svelte';
   import CategoryForm from '../components/CategoryForm.svelte';
   import { fmt, pct } from '../format.js';
   import { budgetProgress, totalBudget } from '../analytics.js';
   import { PERIODS, periodOf, periodRange } from '../period.js';
-  import { shortDate } from '../date.js';
+  import { shortDate, todayKey } from '../date.js';
 
   let category = $state('');
   let amount = $state('');
@@ -21,6 +21,10 @@
   const total = $derived(totalBudget(app.budgets));
   const spent = $derived(limits.reduce((s, r) => s + r.spent, 0));
   const left = $derived(total - spent);
+
+  function saveAllowance(e) {
+    updateSettings({ monthlyIncome: Math.max(0, parseFloat(e.target.value) || 0), allowanceConfirmed: todayKey() });
+  }
 
   function add(e) {
     e.preventDefault();
@@ -40,6 +44,14 @@
     {#each Object.entries(PERIODS) as [id, p]}
       <button class={period === p ? 'on' : ''} onclick={() => setPeriod(id)}>{p.label}</button>
     {/each}
+  </div>
+</div>
+
+<div class="card card-pad" style="margin-bottom:16px">
+  <div class="field" style="margin-bottom:0">
+    <label for="allow">{period.label} allowance</label>
+    <input id="allow" class="input" type="number" min="0" step="0.01" placeholder="0.00" value={app.settings.monthlyIncome || ''} onchange={saveAllowance} />
+    <span class="muted" style="font-size:12.5px">How much you expect every {period.noun}. To put money in a wallet, use Add money on the Dashboard.</span>
   </div>
 </div>
 

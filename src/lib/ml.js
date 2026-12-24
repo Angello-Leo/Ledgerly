@@ -220,7 +220,7 @@ export function generateInsights(txs, forecast, budgets, settings) {
   const spent = sumExpenses(txs, curKey);
   const period = periodOf(settings);
   // Forecasts are monthly, so weekly amounts are converted to a monthly equivalent here.
-  const income = sumIncome(txs, curKey);
+  const income = settings.monthlyIncome * period.perMonth || sumIncome(txs, curKey);
   const budget = totalBudget(budgets) * period.perMonth;
   const code = settings.currency || 'PHP';
 

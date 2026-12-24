@@ -4,7 +4,8 @@
   import Icon from '../components/Icon.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt } from '../format.js';
-  import { allWallets, walletName } from '../wallets.js';
+  import WalletPicker from '../components/WalletPicker.svelte';
+  import { walletName } from '../wallets.js';
   import { formatDate } from '../date.js';
 
   const code = $derived(app.settings.currency || 'PHP');
@@ -17,13 +18,13 @@
   let frequency = $state('monthly');
   let start = $state(isoDate());
   let error = $state('');
-  let wallet = $state('cash');
+  let wallet = $state('');
 
   async function add(e) {
     e.preventDefault();
     const amount = parseFloat(price);
-    if (!name.trim() || !(amount > 0) || !start) {
-      error = 'Enter a name, a price above zero and a date.';
+    if (!name.trim() || !(amount > 0) || !start || !wallet) {
+      error = 'Enter a name, a price above zero, a date and a wallet.';
       return;
     }
     error = '';
@@ -86,12 +87,7 @@
       <input id="sd" class="input" type="date" bind:value={start} />
     </div>
   </div>
-  <div class="field">
-    <label for="sw">Pay from</label>
-    <select id="sw" class="select" bind:value={wallet}>
-      {#each allWallets() as w}<option value={w.id}>{w.label}</option>{/each}
-    </select>
-  </div>
+  <WalletPicker bind:value={wallet} label="Which wallet will you use?" />
   <div class="muted" style="font-size:12.5px;margin-bottom:10px">
     Today or an earlier date is deducted right away, including any payments since then.
   </div>

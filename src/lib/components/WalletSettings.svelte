@@ -14,10 +14,11 @@
   }
 </script>
 
-<div class="card card-pad mt">
-  <div class="card-title">Wallets</div>
-  <div class="muted" style="font-size:12.5px">Enter what is in each wallet right now.</div>
-  <div class="hr"></div>
+<details style="margin-bottom:14px">
+  <summary style="cursor:pointer;font-weight:650;font-size:13.5px">Manage wallets</summary>
+  <div class="muted" style="font-size:12.5px;margin:8px 0 12px">
+    To correct a balance, type what is in the wallet right now. To add new money, use the amount box above.
+  </div>
   {#each allWallets() as w (w.id)}
     <div class="field">
       <label for="w-{w.id}">{w.label}</label>
@@ -33,4 +34,4 @@
     <input class="input" type="text" maxlength="20" placeholder="New wallet, e.g. Maya" aria-label="New wallet name" bind:value={newName} />
     <button class="btn" type="button" onclick={add}>Add</button>
   </div>
-</div>
+</details>

@@ -1,109 +1,78 @@
 <script>
+  import { untrack } from 'svelte';
   import { app } from '../store.svelte.js';
-  import Icon from '../components/Icon.svelte';
   import Donut from '../components/Donut.svelte';
-  import BarChart from '../components/BarChart.svelte';
+  import SavingsChart from '../components/SavingsChart.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt, pct } from '../format.js';
-  import {
-    categoryBreakdown,
-    dailySeries,
-    weekdayAvg,
-    topMerchants,
-    sumExpenses,
-    sumIncome
-  } from '../analytics.js';
-  import { todayKey, monthLabel, daysInMonth } from '../date.js';
+  import { PERIODS } from '../period.js';
+  import { history } from '../history.js';
+  import { cat } from '../categories.js';
 
   let { onAdd } = $props();
 
-  const key = $derived(todayKey());
+  // Only changes what you see here, not your budget plan.
+  let view = $state(untrack(() => app.settings.budgetPeriod || 'monthly'));
+
   const code = $derived(app.settings.currency || 'PHP');
-  const breakdown = $derived(categoryBreakdown(app.transactions, key));
-  const daily = $derived(
-    dailySeries(app.transactions, key).map((v, i) => ({ label: String(i + 1), value: v }))
-  );
-  const week = $derived(weekdayAvg(app.transactions).map((d) => ({ label: d.day, value: d.avg })));
-  const merchants = $derived(topMerchants(app.transactions, key, 6));
-  const spent = $derived(sumExpenses(app.transactions, key));
-  const income = $derived(sumIncome(app.transactions, key));
-  const hasData = $derived(app.transactions.length > 0);
+  const noun = $derived(PERIODS[view].noun);
+  const data = $derived(history(app.transactions, view));
+  const current = $derived(data[data.length - 1]);
+
+  const rows = $derived.by(() => {
+    const byCat = {};
+    for (const t of app.transactions) {
+      if (t.type !== 'expense' || t.date < current.range.start || t.date > current.range.end) continue;
+      byCat[t.category] = (byCat[t.category] || 0) + t.amount;
+    }
+    return Object.entries(byCat)
+      .map(([id, value]) => ({ ...cat(id), value, pct: current.spent ? value / current.spent : 0 }))
+      .sort((a, b) => b.value - a.value);
+  });
 </script>
 
 <div class="topbar">
   <div>
     <h1>Analytics</h1>
-    <div class="sub">{monthLabel(key)} · what your money is doing</div>
+    <div class="sub">What you spend and what you save</div>
+  </div>
+  <div class="seg">
+    {#each Object.entries(PERIODS) as [id, p]}
+      <button class={view === id ? 'on' : ''} onclick={() => (view = id)}>{p.label}</button>
+    {/each}
   </div>
 </div>
 
-{#if !hasData}
+{#if app.transactions.length === 0}
   <div class="card card-pad">
-    <EmptyState title="Nothing to analyze yet" sub="Add expenses to unlock charts and patterns." icon="chart">
+    <EmptyState title="Nothing to show yet" sub="Add money and expenses to see your charts." icon="chart">
       <button class="btn btn-primary" onclick={() => onAdd()}>Add an expense</button>
     </EmptyState>
   </div>
 {:else}
-  <div class="grid cols-3">
-    <div class="card card-pad stat">
-      <div class="label">Spent</div>
-      <div class="value">{fmt(spent, code)}</div>
-    </div>
-    <div class="card card-pad stat">
-      <div class="label">Allowance</div>
-      <div class="value">{fmt(income, code)}</div>
-    </div>
-    <div class="card card-pad stat">
-      <div class="label">Net</div>
-      <div class="value" style={income - spent >= 0 ? 'color:var(--good)' : 'color:var(--bad)'}>
-        {fmt(income - spent, code)}
-      </div>
-    </div>
+  <div class="card card-pad">
+    <div class="card-head"><div class="card-title">Spent and saved</div><div class="card-sub">last 6 {noun}s</div></div>
+    <SavingsChart {data} {code} />
   </div>
 
-  <div class="grid cols-2 mt">
-    <div class="card card-pad">
-      <div class="card-head"><div class="card-title">Category breakdown</div><div class="card-sub">{monthLabel(key)}</div></div>
-      <div class="flex" style="gap:22px;align-items:center;flex-wrap:wrap">
-        <Donut segments={breakdown.rows} centerTop={fmt(breakdown.total, code, { compact: true })} centerSub="total" />
+  <div class="card card-pad mt">
+    <div class="card-head"><div class="card-title">Where your money went</div><div class="card-sub">this {noun}</div></div>
+    {#if rows.length}
+      <div class="flex wrap" style="gap:22px">
+        <Donut segments={rows} centerTop={fmt(current.spent, code, { compact: true })} centerSub="spent" />
         <div class="legend" style="flex:1;min-width:190px">
-          {#each breakdown.rows as r}
-            <div class="legend-item">
+          {#each rows as r}
+            <div class="legend-item" style="width:100%">
               <span class="dot" style="background:{r.color}"></span>
               <span style="flex:1">{r.label}</span>
-              <b class="mono">{fmt(r.value, code, { compact: true })}</b>
+              <b class="mono">{fmt(r.value, code)}</b>
               <span class="muted">{pct(r.pct)}</span>
             </div>
           {/each}
         </div>
       </div>
-    </div>
-
-    <div class="card card-pad">
-      <div class="card-head"><div class="card-title">Daily spending</div><div class="card-sub">day of month</div></div>
-      <BarChart data={daily} format={(v) => fmt(v, code, { compact: true })} height={210} />
-    </div>
-  </div>
-
-  <div class="grid cols-2 mt">
-    <div class="card card-pad">
-      <div class="card-head"><div class="card-title">Weekday patterns</div><div class="card-sub">avg spend by day</div></div>
-      <BarChart data={week} format={(v) => fmt(v, code, { compact: true })} height={200} />
-    </div>
-
-    <div class="card card-pad">
-      <div class="card-head"><div class="card-title">Top merchants</div><div class="card-sub">by amount this month</div></div>
-      {#each merchants as m}
-        <div class="tx" style="padding:10px 2px">
-          <div class="tx-main">
-            <div class="tx-title">{m.name}</div>
-            <div class="bar mt-s"><span style="width:{pct(m.value / merchants[0].value)};background:var(--brand)"></span></div>
-          </div>
-          <div class="tx-amt">{fmt(m.value, code)}</div>
-        </div>
-      {:else}
-        <div class="muted" style="padding:10px 2px;font-size:13.5px">No merchant data yet.</div>
-      {/each}
-    </div>
+    {:else}
+      <div class="muted" style="font-size:13.5px">No spending yet this {noun}.</div>
+    {/if}
   </div>
 {/if}

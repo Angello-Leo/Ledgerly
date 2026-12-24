@@ -2,8 +2,8 @@
 import { periodRange, sumRange } from './period.js';
 import { shortDate } from './date.js';
 
-export function history(txs, period, count = period === 'yearly' ? 3 : 6) {
-  const now = new Date();
+export function history(txs, period, count = period === 'yearly' ? 3 : 6, end = new Date()) {
+  const now = end;
   return Array.from({ length: count }, (_, i) => {
     const back = count - 1 - i;
     const day =

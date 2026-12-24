@@ -1,10 +1,12 @@
 <script>
   import { untrack } from 'svelte';
   import { app } from '../store.svelte.js';
+  import Icon from '../components/Icon.svelte';
   import Donut from '../components/Donut.svelte';
   import SavingsChart from '../components/SavingsChart.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt, pct } from '../format.js';
+  import { shortDate, formatDate } from '../date.js';
   import { VIEWS } from '../period.js';
   import { history } from '../history.js';
   import { cat } from '../categories.js';
@@ -16,8 +18,30 @@
 
   const code = $derived(app.settings.currency || 'PHP');
   const noun = $derived(VIEWS[view].noun);
-  const data = $derived(history(app.transactions, view));
+  // Any day inside the week, month or year you want to look at.
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  let picked = $state(iso(new Date()));
+  let picker = $state();
+  const anchor = $derived(new Date(`${picked}T12:00:00`));
+  const data = $derived(history(app.transactions, view, undefined, anchor));
   const current = $derived(data[data.length - 1]);
+  const title = $derived(
+    view === 'weekly'
+      ? `${shortDate(current.range.start)} – ${formatDate(current.range.end)}`
+      : view === 'yearly'
+        ? String(anchor.getFullYear())
+        : anchor.toLocaleString('en-US', { month: 'long', year: 'numeric' })
+  );
+  const isNow = $derived(Date.now() >= current?.range.start && Date.now() <= current?.range.end);
+
+  function openCalendar() {
+    try {
+      picker.showPicker();
+    } catch {
+      picker.focus();
+      picker.click();
+    }
+  }
 
   const rows = $derived.by(() => {
     const byCat = {};
@@ -34,12 +58,31 @@
 <div class="topbar">
   <div>
     <h1>Analytics</h1>
-    <div class="sub">What you spend and what you save</div>
+    <div class="sub">What you spent and saved · <b>{title}</b></div>
   </div>
-  <div class="seg">
-    {#each Object.entries(VIEWS) as [id, p]}
-      <button class={view === id ? 'on' : ''} onclick={() => (view = id)}>{p.label}</button>
-    {/each}
+  <div class="flex wrap" style="gap:8px">
+    <div class="seg">
+      {#each Object.entries(VIEWS) as [id, p]}
+        <button class={view === id ? 'on' : ''} onclick={() => (view = id)}>{p.label}</button>
+      {/each}
+    </div>
+    <div style="position:relative">
+      <button class="btn btn-sm" type="button" onclick={openCalendar} aria-label="Choose a {noun}" title="Choose a {noun}">
+        <Icon name="calendar" size={16} />
+      </button>
+      <input
+        bind:this={picker}
+        type="date"
+        tabindex="-1"
+        aria-label="Pick a date"
+        value={picked}
+        onchange={(e) => (picked = e.target.value || iso(new Date()))}
+        style="position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none"
+      />
+    </div>
+    {#if !isNow}
+      <button class="btn btn-sm btn-ghost" type="button" onclick={() => (picked = iso(new Date()))}>This {noun}</button>
+    {/if}
   </div>
 </div>
 
@@ -51,12 +94,12 @@
   </div>
 {:else}
   <div class="card card-pad">
-    <div class="card-head"><div class="card-title">Spent and saved</div><div class="card-sub">last {data.length} {noun}s</div></div>
+    <div class="card-head"><div class="card-title">Spent and saved</div><div class="card-sub">{data.length} {noun}s up to your choice</div></div>
     <SavingsChart {data} {code} />
   </div>
 
   <div class="card card-pad mt">
-    <div class="card-head"><div class="card-title">Where your money went</div><div class="card-sub">this {noun}</div></div>
+    <div class="card-head"><div class="card-title">Where your money went</div><div class="card-sub">{title}</div></div>
     {#if rows.length}
       <div class="flex wrap" style="gap:22px">
         <Donut segments={rows} centerTop={fmt(current.spent, code, { compact: true })} centerSub="spent" />
@@ -72,7 +115,7 @@
         </div>
       </div>
     {:else}
-      <div class="muted" style="font-size:13.5px">No spending yet this {noun}.</div>
+      <div class="muted" style="font-size:13.5px">No spending in this {noun}.</div>
     {/if}
   </div>
 {/if}

@@ -26,6 +26,15 @@
     sumRange(app.transactions.filter((t) => app.budgets[t.category] > 0), range)
   );
   const left = $derived(budget - budgetSpent);
+  const used = $derived(budget > 0 ? budgetSpent / budget : 0);
+  // One colour and one sentence, so the bar is easy to read.
+  const status = $derived.by(() => {
+    if (used > 1) return { color: 'var(--bad)', text: 'You have gone over your budget.' };
+    if (used === 1) return { color: 'var(--warn)', text: 'You have used all of your budget.' };
+    if (left > total) return { color: 'var(--warn)', text: `You only have ${fmt(total, code)}, less than what is left in your budget.` };
+    if (used >= 0.8) return { color: 'var(--warn)', text: 'Careful, you are close to your limit.' };
+    return { color: 'var(--good)', text: 'You are within your budget.' };
+  });
   let walletFilter = $state('all');
   let editWallets = $state(false);
   const wallets = $derived(allWallets().map((w) => ({ ...w, balance: balanceOf(w.id) })));
@@ -66,12 +75,13 @@
         {left < 0 ? `Over by ${fmt(-left, code)}` : `${fmt(left, code)} left`} of {fmt(budget, code)}
       </span>
     </div>
-    <div class="bar mt-s">
-      <span style="width:{pct(Math.min(1, budgetSpent / budget))};background:{left < 0 ? 'var(--bad)' : 'var(--brand)'}"></span>
+    <div class="bar mt-s" role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.min(100, Math.round(used * 100))}>
+      <span style="width:{pct(Math.min(1, used))};background:{status.color}"></span>
     </div>
-    {#if left > total}
-      <div class="mt-s" style="font-size:13px;color:var(--warn)">Your budget left is more than the money you have.</div>
-    {/if}
+    <div class="flex between wrap mt-s" style="font-size:13px;gap:6px">
+      <span style="color:{status.color};font-weight:650">{status.text}</span>
+      <span class="muted">{Math.round(used * 100)}% used</span>
+    </div>
   {:else}
     <div class="muted" style="font-size:13.5px">
       No budget yet. <a href="#/budget" style="color:var(--brand-strong)">Set one</a>

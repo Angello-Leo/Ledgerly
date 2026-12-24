@@ -25,6 +25,7 @@ export function allCategories() {
 
 // Also finds deleted custom categories, so old expenses keep their name.
 export function cat(id) {
+  if (id === 'funds') return { id, label: 'Added funds', color: '#0ea5e9' };
   if (id === 'income') return { id, label: 'Allowance', color: '#10b981' };
   return (
     catMap[id] ||

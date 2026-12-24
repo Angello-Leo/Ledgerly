@@ -72,7 +72,7 @@
   <div class="hr"></div>
   <div class="flex between" style="font-size:13px">
     <span class="muted">{filtered.length} transaction{filtered.length === 1 ? '' : 's'} in {monthLabel(viewKey)}</span>
-    <span><b>{fmt(total, code)}</b> <span class="muted">spent · {fmt(income, code)} allowance</span></span>
+    <span><b>{fmt(total, code)}</b> <span class="muted">spent · {fmt(income, code)} money in</span></span>
   </div>
 </div>
 

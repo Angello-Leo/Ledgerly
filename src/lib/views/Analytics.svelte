@@ -5,7 +5,7 @@
   import SavingsChart from '../components/SavingsChart.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt, pct } from '../format.js';
-  import { PERIODS } from '../period.js';
+  import { VIEWS } from '../period.js';
   import { history } from '../history.js';
   import { cat } from '../categories.js';
 
@@ -15,7 +15,7 @@
   let view = $state(untrack(() => app.settings.budgetPeriod || 'monthly'));
 
   const code = $derived(app.settings.currency || 'PHP');
-  const noun = $derived(PERIODS[view].noun);
+  const noun = $derived(VIEWS[view].noun);
   const data = $derived(history(app.transactions, view));
   const current = $derived(data[data.length - 1]);
 
@@ -37,7 +37,7 @@
     <div class="sub">What you spend and what you save</div>
   </div>
   <div class="seg">
-    {#each Object.entries(PERIODS) as [id, p]}
+    {#each Object.entries(VIEWS) as [id, p]}
       <button class={view === id ? 'on' : ''} onclick={() => (view = id)}>{p.label}</button>
     {/each}
   </div>
@@ -51,7 +51,7 @@
   </div>
 {:else}
   <div class="card card-pad">
-    <div class="card-head"><div class="card-title">Spent and saved</div><div class="card-sub">last 6 {noun}s</div></div>
+    <div class="card-head"><div class="card-title">Spent and saved</div><div class="card-sub">last {data.length} {noun}s</div></div>
     <SavingsChart {data} {code} />
   </div>
 

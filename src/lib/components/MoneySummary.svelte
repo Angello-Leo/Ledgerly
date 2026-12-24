@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import { app } from '../store.svelte.js';
   import { fmt, pct } from '../format.js';
-  import { PERIODS } from '../period.js';
+  import { VIEWS } from '../period.js';
   import { history } from '../history.js';
   import { cat } from '../categories.js';
   import { totalBudget, budgetProgress } from '../analytics.js';
@@ -10,7 +10,7 @@
   let view = $state(untrack(() => app.settings.budgetPeriod || 'monthly'));
 
   const code = $derived(app.settings.currency || 'PHP');
-  const noun = $derived(PERIODS[view].noun);
+  const noun = $derived(VIEWS[view].noun);
   const data = $derived(history(app.transactions, view, 2));
   const before = $derived(data[0]);
   const now = $derived(data[1]);
@@ -44,7 +44,7 @@
   <div class="flex between wrap">
     <div class="card-title">Your {noun} so far</div>
     <div class="seg">
-      {#each Object.entries(PERIODS) as [id, p]}
+      {#each Object.entries(VIEWS) as [id, p]}
         <button class={view === id ? 'on' : ''} onclick={() => (view = id)}>{p.label}</button>
       {/each}
     </div>

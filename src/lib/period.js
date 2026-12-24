@@ -4,11 +4,17 @@ export const PERIODS = {
   monthly: { label: 'Monthly', noun: 'month', perMonth: 1 }
 };
 
+// Analytics and Insights can also look at a whole year (budgets stay weekly or monthly).
+export const VIEWS = { ...PERIODS, yearly: { label: 'Yearly', noun: 'year' } };
+
 export const periodOf = (settings) => PERIODS[settings.budgetPeriod] || PERIODS.monthly;
 
 export function periodRange(period, now = new Date()) {
   const y = now.getFullYear();
   const m = now.getMonth();
+  if (period === 'yearly') {
+    return { start: new Date(y, 0, 1).getTime(), end: new Date(y, 11, 31, 23, 59, 59, 999).getTime() };
+  }
   if (period === 'weekly') {
     const monday = now.getDate() - ((now.getDay() + 6) % 7);
     return {

@@ -25,6 +25,7 @@
   let route = $state('');
   let modalOpen = $state(false);
   let modalEdit = $state(null);
+  let modalType = $state('expense');
   let showOnboard = $state(false);
 
   // onboarding form
@@ -59,7 +60,8 @@
     return h;
   }
 
-  function openAdd(expense = null) {
+  function openAdd(expense = null, type = 'expense') {
+    modalType = type;
     modalEdit = expense;
     modalOpen = true;
   }
@@ -126,7 +128,7 @@
 {/if}
 
 {#if modalOpen}
-  <AddExpenseModal expense={modalEdit} onClose={() => (modalOpen = false)} />
+  <AddExpenseModal expense={modalEdit} startType={modalType} onClose={() => (modalOpen = false)} />
 {/if}
 
 {#if showOnboard}

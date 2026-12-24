@@ -67,7 +67,7 @@
 <div class="card card-pad mt">
   <div class="card-head">
     <div class="card-title">Wallets</div>
-    <a class="card-sub" style="color:var(--brand-strong)" href="#/settings">Edit balances</a>
+    <button class="btn btn-sm" onclick={() => onAdd(null, 'income')}><Icon name="plus" size={14} /> Add money</button>
   </div>
   <div class="flex wrap" style="gap:10px">
     {#each [{ id: 'all', label: 'All wallets', balance: total }, ...wallets] as w (w.id)}

@@ -16,6 +16,7 @@ const DEFAULT_SETTINGS = {
   allowanceEvery: 'monthly',
   allowanceNone: '',
   allowanceMuted: false,
+  budgetSwitch: null,
   subscriptions: [],
   onboarded: false
 };
@@ -141,14 +142,23 @@ export function updateSettings(patch) {
   return touchProfile();
 }
 
-// Switching weekly <-> monthly converts your limits. The allowance has its own setting.
+// Switching weekly <-> monthly converts your limits to whole numbers. The allowance has its own setting.
 export function setPeriod(period) {
   if (!PERIODS[period]) return;
   const factor = periodOf(app.settings).perMonth / PERIODS[period].perMonth;
   if (factor === 1) return;
-  for (const id of Object.keys(app.budgets)) app.budgets[id] = Math.round((app.budgets[id] || 0) * factor * 100) / 100;
+  const before = { ...app.budgets };
+  const last = app.settings.budgetSwitch;
+  const after = {};
+  for (const id of Object.keys(before)) {
+    const value = before[id] || 0;
+    // Switching straight back gives your original number, so rounding never adds up.
+    if (last?.to?.[id] === value && last.from?.[id] !== undefined) after[id] = last.from[id];
+    else after[id] = value > 0 ? Math.max(1, Math.round(value * factor)) : 0;
+    app.budgets[id] = after[id];
+  }
   db.setMeta('budgets', app.budgets);
-  return updateSettings({ budgetPeriod: period });
+  return updateSettings({ budgetPeriod: period, budgetSwitch: { from: before, to: after } });
 }
 
 // Put this week's or month's allowance into a wallet. The fixed id stops it being added twice.

@@ -1,11 +1,12 @@
 <script>
   import { app, setBudget, setPeriod, removeCategory, updateSettings } from '../store.svelte.js';
   import Icon from '../components/Icon.svelte';
+  import WalletPicker from '../components/WalletPicker.svelte';
   import CategoryForm from '../components/CategoryForm.svelte';
   import { fmt, pct } from '../format.js';
   import { budgetProgress, totalBudget } from '../analytics.js';
   import { PERIODS, periodOf, periodRange } from '../period.js';
-  import { shortDate, todayKey } from '../date.js';
+  import { shortDate } from '../date.js';
 
   let category = $state('');
   let amount = $state('');
@@ -23,7 +24,7 @@
   const left = $derived(total - spent);
 
   function saveAllowance(e) {
-    updateSettings({ monthlyIncome: Math.max(0, parseFloat(e.target.value) || 0), allowanceConfirmed: todayKey() });
+    updateSettings({ monthlyIncome: Math.max(0, parseFloat(e.target.value) || 0) });
   }
 
   function add(e) {
@@ -49,10 +50,15 @@
 
 <div class="card card-pad" style="margin-bottom:16px">
   <div class="field" style="margin-bottom:0">
-    <label for="allow">{period.label} allowance</label>
+    <label for="every">How often do you get your allowance?</label>
+    <select id="every" class="select" value={app.settings.allowanceEvery} onchange={(e) => updateSettings({ allowanceEvery: e.target.value })}>
+      {#each Object.entries(PERIODS) as [id, p]}<option value={id}>{p.label}</option>{/each}
+    </select>
+    <label for="allow" style="margin-top:8px">Amount</label>
     <input id="allow" class="input" type="number" min="0" step="0.01" placeholder="0.00" value={app.settings.monthlyIncome || ''} onchange={saveAllowance} />
-    <span class="muted" style="font-size:12.5px">How much you expect every {period.noun}. To put money in a wallet, use Add money on the Dashboard.</span>
+    <span class="muted" style="font-size:12.5px">Added to your wallet after you confirm it each week or month.</span>
   </div>
+  <div style="margin-top:14px"><WalletPicker bind:value={() => app.settings.allowanceWallet, (v) => updateSettings({ allowanceWallet: v })} label="Which wallet should it go to?" /></div>
 </div>
 
 <form class="card card-pad" onsubmit={add}>

@@ -4,8 +4,10 @@
   import TxList from '../components/TxList.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt, pct } from '../format.js';
-  import { PERIODS, periodOf, periodRange, sumRange } from '../period.js';
+  import { PERIODS, periodOf, periodRange, sumRange, allowanceKey } from '../period.js';
   import { totalBudget } from '../analytics.js';
+  import Modal from '../components/Modal.svelte';
+  import WalletSettings from '../components/WalletSettings.svelte';
   import { allWallets, balanceOf, usesWallet } from '../wallets.js';
   import { todayKey, monthLabel, shortDate } from '../date.js';
 
@@ -18,13 +20,20 @@
     app.settings.budgetPeriod === 'weekly' ? `${shortDate(range.start)} – ${shortDate(range.end)}` : monthLabel(todayKey())
   );
   const spent = $derived(sumRange(app.transactions, range));
-  const allowance = $derived(app.settings.monthlyIncome || sumRange(app.transactions, range, 'income'));
+  // The saved allowance, converted to the week or month shown (unless you said you have none).
+  const expected = $derived.by(() => {
+    const every = app.settings.allowanceEvery || 'monthly';
+    if (app.settings.allowanceNone === allowanceKey(every)) return 0;
+    return ((app.settings.monthlyIncome || 0) * PERIODS[every].perMonth) / period.perMonth;
+  });
+  const allowance = $derived(expected || sumRange(app.transactions, range, 'income'));
   const budget = $derived(totalBudget(app.budgets));
   // What you can still spend: your budget if you set one, otherwise your allowance.
   const limit = $derived(budget || allowance);
   const left = $derived(limit - spent);
   const used = $derived(limit > 0 ? spent / limit : 0);
   let walletFilter = $state('all');
+  let editWallets = $state(false);
   const wallets = $derived(allWallets().map((w) => ({ ...w, balance: balanceOf(w.id) })));
   const total = $derived(wallets.reduce((s, w) => s + w.balance, 0));
   const recent = $derived(
@@ -67,7 +76,7 @@
 <div class="card card-pad mt">
   <div class="card-head">
     <div class="card-title">Wallets</div>
-    <button class="btn btn-sm" onclick={() => onAdd(null, 'income')}><Icon name="plus" size={14} /> Add money</button>
+    <button class="btn btn-sm" onclick={() => (editWallets = true)}><Icon name="edit" size={14} /> Edit wallets</button>
   </div>
   <div class="flex wrap" style="gap:10px">
     {#each [{ id: 'all', label: 'All wallets', balance: total }, ...wallets] as w (w.id)}
@@ -95,3 +104,9 @@
     <EmptyState title="No transactions here" sub="Add one to start tracking." icon="wallet" />
   {/if}
 </div>
+
+{#if editWallets}
+  <Modal title="Edit wallets" onClose={() => (editWallets = false)}>
+    <WalletSettings />
+  </Modal>
+{/if}

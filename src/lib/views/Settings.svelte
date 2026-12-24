@@ -103,6 +103,11 @@
       </select>
     </div>
 
+    <label class="flex" style="gap:8px;margin-top:14px;font-size:13.5px">
+      <input type="checkbox" checked={!app.settings.allowanceMuted} onchange={(e) => updateSettings({ allowanceMuted: !e.target.checked })} />
+      <span>Ask me about my allowance</span>
+    </label>
+
     <div class="card-title" style="margin-top:18px">Data</div>
     <div class="hr"></div>
     <div class="flex between wrap" style="gap:10px">

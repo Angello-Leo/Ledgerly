@@ -7,13 +7,17 @@ export const WALLETS = [
   { id: 'bank', label: 'Bank' }
 ];
 
-export function allWallets() {
-  return [...WALLETS, ...(app.settings.customWallets || []).filter((w) => !w.hidden)];
+// Saved changes (renamed, removed or added wallets) sit on top of the three defaults.
+function merged() {
+  const saved = app.settings.customWallets || [];
+  const defaults = WALLETS.map((w) => ({ ...w, ...saved.find((s) => s.id === w.id) }));
+  return [...defaults, ...saved.filter((s) => !WALLETS.some((w) => w.id === s.id))];
 }
 
+export const allWallets = () => merged().filter((w) => !w.hidden);
+
 export function walletName(id = 'cash') {
-  const all = [...WALLETS, ...(app.settings.customWallets || [])];
-  return all.find((w) => w.id === id)?.label || 'Cash';
+  return merged().find((w) => w.id === id)?.label || 'Cash';
 }
 
 export const usesWallet = (t, id) => (t.wallet || 'cash') === id || (t.type === 'transfer' && t.toWallet === id);
@@ -48,7 +52,14 @@ export function addWallet(label) {
   return updateSettings({ customWallets: [...list, { id: 'w_' + Date.now().toString(36), label: name }] });
 }
 
-export function removeWallet(id) {
+function change(id, patch) {
   const list = app.settings.customWallets || [];
-  return updateSettings({ customWallets: list.map((w) => (w.id === id ? { ...w, hidden: true } : w)) });
+  const entry = { ...merged().find((w) => w.id === id), ...patch };
+  return updateSettings({ customWallets: [...list.filter((w) => w.id !== id), entry] });
 }
+
+export function renameWallet(id, label) {
+  if (label.trim()) return change(id, { label: label.trim() });
+}
+
+export const removeWallet = (id) => change(id, { hidden: true });

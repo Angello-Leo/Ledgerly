@@ -1,6 +1,7 @@
 <script>
   import Icon from './Icon.svelte';
-  import { allWallets, balanceOf, setBalance, addWallet, removeWallet } from '../wallets.js';
+  import { app } from '../store.svelte.js';
+  import { allWallets, balanceOf, setBalance, addWallet, renameWallet, removeWallet } from '../wallets.js';
 
   let newName = $state('');
 
@@ -9,25 +10,24 @@
     newName = '';
   }
   function remove(w) {
-    if (balanceOf(w.id) !== 0) alert(`Move the money out of ${w.label} first (its balance must be 0).`);
-    else if (confirm(`Delete the ${w.label} wallet?`)) removeWallet(w.id);
+    const subscribed = (app.settings.subscriptions || []).some((s) => s.active && (s.wallet || 'cash') === w.id);
+    if (allWallets().length === 1) alert('You need at least one wallet.');
+    else if (subscribed) alert(`A subscription is paid from ${w.label}. Pause or remove it first.`);
+    else if (balanceOf(w.id) !== 0) alert(`${w.label} still has money. Transfer it out or set its balance to 0 first.`);
+    else if (confirm(`Remove the ${w.label} wallet?`)) removeWallet(w.id);
   }
 </script>
 
 <details style="margin-bottom:14px">
-  <summary style="cursor:pointer;font-weight:650;font-size:13.5px">Manage wallets</summary>
+  <summary style="cursor:pointer;font-weight:650;font-size:13.5px">Edit or remove wallets</summary>
   <div class="muted" style="font-size:12.5px;margin:8px 0 12px">
-    To correct a balance, type what is in the wallet right now. To add new money, use the amount box above.
+    Change a name, or type what is in the wallet right now. To add new money, use the amount box above.
   </div>
   {#each allWallets() as w (w.id)}
-    <div class="field">
-      <label for="w-{w.id}">{w.label}</label>
-      <div class="flex" style="gap:8px">
-        <input id="w-{w.id}" class="input" type="number" step="0.01" value={balanceOf(w.id)} onchange={(e) => setBalance(w.id, e.target.value)} />
-        {#if w.id.startsWith('w_')}
-          <button class="tx-del" type="button" aria-label="Delete wallet" onclick={() => remove(w)}><Icon name="trash" size={15} /></button>
-        {/if}
-      </div>
+    <div class="flex" style="gap:8px;margin-bottom:8px">
+      <input class="input" type="text" maxlength="20" aria-label="Wallet name" value={w.label} onchange={(e) => renameWallet(w.id, e.target.value)} />
+      <input class="input" type="number" step="0.01" aria-label="{w.label} balance" value={balanceOf(w.id)} onchange={(e) => setBalance(w.id, e.target.value)} />
+      <button class="tx-del" type="button" title="Remove" aria-label="Remove {w.label}" onclick={() => remove(w)}><Icon name="trash" size={15} /></button>
     </div>
   {/each}
   <div class="flex" style="gap:8px">

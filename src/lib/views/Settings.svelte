@@ -16,9 +16,6 @@
   function setCurrency(e) {
     updateSettings({ currency: e.target.value });
   }
-  function setIncome(e) {
-    updateSettings({ monthlyIncome: Math.max(0, parseFloat(e.target.value) || 0) });
-  }
   function exportData() {
     const data = {
       exportedAt: new Date().toISOString(),
@@ -77,10 +74,6 @@
           <option value={id}>{p.label}</option>
         {/each}
       </select>
-    </div>
-    <div class="field" style="margin-bottom:0">
-      <label for="inc">{periodOf(app.settings).label} allowance</label>
-      <input id="inc" class="input" type="number" min="0" step="0.01" value={app.settings.monthlyIncome || ''} oninput={setIncome} placeholder="0.00" />
     </div>
   </div>
 

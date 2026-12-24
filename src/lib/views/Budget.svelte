@@ -1,125 +1,99 @@
 <script>
-  import { app, setBudget, updateSettings, setPeriod, removeCategory } from '../store.svelte.js';
-  import CategoryForm from '../components/CategoryForm.svelte';
-  import { PERIODS, periodOf, periodRange, sumRange } from '../period.js';
+  import { app, setBudget, setPeriod, removeCategory } from '../store.svelte.js';
   import Icon from '../components/Icon.svelte';
+  import CategoryForm from '../components/CategoryForm.svelte';
   import { fmt, pct } from '../format.js';
   import { budgetProgress, totalBudget } from '../analytics.js';
-  import { categoryForecasts } from '../ml.js';
+  import { PERIODS, periodOf, periodRange } from '../period.js';
   import { shortDate } from '../date.js';
 
-  let period = $derived(periodOf(app.settings));
-  let range = $derived(periodRange(app.settings.budgetPeriod));
-  let label = $derived(`${shortDate(range.start)} – ${shortDate(range.end)}`);
-  let code = $derived(app.settings.currency || 'PHP');
-  let rows = $derived(budgetProgress(app.transactions, app.budgets, range));
-  let total = $derived(totalBudget(app.budgets));
-  let spent = $derived(sumRange(app.transactions, range));
-  let left = $derived(Math.max(0, total - spent));
-  let usedPct = $derived(total > 0 ? Math.min(1, spent / total) : 0);
-  let suggestions = $derived(categoryForecasts(app.transactions, 12));
+  let category = $state('');
+  let amount = $state('');
 
-  function suggest() {
-    for (const s of suggestions) {
-      if (s.predicted > 0) setBudget(s.id, Math.round(s.predicted / period.perMonth));
-    }
-  }
-  function setIncome(e) {
-    updateSettings({ monthlyIncome: Math.max(0, parseFloat(e.target.value) || 0) });
+  const code = $derived(app.settings.currency || 'PHP');
+  const period = $derived(periodOf(app.settings));
+  const range = $derived(periodRange(app.settings.budgetPeriod));
+  const rows = $derived(budgetProgress(app.transactions, app.budgets, range));
+  const limits = $derived(rows.filter((r) => r.budget > 0));
+  const others = $derived(rows.filter((r) => !r.budget));
+  const custom = $derived(rows.filter((r) => r.id.startsWith('c_')));
+  // Only spending in categories that have a limit counts against the total.
+  const total = $derived(totalBudget(app.budgets));
+  const spent = $derived(limits.reduce((s, r) => s + r.spent, 0));
+  const left = $derived(total - spent);
+
+  function add(e) {
+    e.preventDefault();
+    if (!category || !(parseFloat(amount) > 0)) return;
+    setBudget(category, amount);
+    category = '';
+    amount = '';
   }
 </script>
 
 <div class="topbar">
   <div>
     <h1>Budget</h1>
-    <div class="sub">{label} · set limits, stay accountable</div>
+    <div class="sub">Set the most you want to spend per {period.noun} ({shortDate(range.start)} – {shortDate(range.end)})</div>
   </div>
-  <div class="flex" style="gap:10px;flex-wrap:wrap">
-    <div class="seg">
-      {#each Object.entries(PERIODS) as [id, p]}
-        <button class={period === p ? 'on' : ''} onclick={() => setPeriod(id)}>{p.label}</button>
-      {/each}
-    </div>
-    <button class="btn" onclick={suggest}>
-      <Icon name="sparkles" size={16} /> Suggest from history
-    </button>
+  <div class="seg">
+    {#each Object.entries(PERIODS) as [id, p]}
+      <button class={period === p ? 'on' : ''} onclick={() => setPeriod(id)}>{p.label}</button>
+    {/each}
   </div>
 </div>
 
-<div class="card card-pad" style="margin-bottom:16px">
-  <div class="grid cols-3">
-    <div>
-      <div class="muted" style="font-size:12.5px;font-weight:600">Total budget</div>
-      <div style="font-size:24px;font-weight:700;letter-spacing:-0.02em">{fmt(total, code)}</div>
-    </div>
-    <div>
-      <div class="muted" style="font-size:12.5px;font-weight:600">Spent</div>
-      <div style="font-size:24px;font-weight:700;letter-spacing:-0.02em">{fmt(spent, code)}</div>
-    </div>
-    <div>
-      <div class="muted" style="font-size:12.5px;font-weight:600">Left this {period.noun}</div>
-      <div style="font-size:24px;font-weight:700;letter-spacing:-0.02em;color:{left > 0 ? 'var(--good)' : 'var(--bad)'}">
-        {fmt(left, code)}
-      </div>
-    </div>
+<form class="card card-pad" onsubmit={add}>
+  <div class="card-title" style="margin-bottom:12px">Add a limit</div>
+  <div class="flex wrap" style="gap:8px">
+    <select class="select" style="flex:2;min-width:160px" aria-label="Category" bind:value={category}>
+      <option value="" disabled>Choose a category</option>
+      {#each others as r}<option value={r.id}>{r.label}</option>{/each}
+    </select>
+    <input class="input" style="flex:1;min-width:110px" type="number" min="0" step="0.01" aria-label="Limit" placeholder="Amount" bind:value={amount} />
+    <button class="btn btn-primary" type="submit">Set limit</button>
   </div>
-  <div class="bar mt"><span style="width:{pct(usedPct)};background:{usedPct > 1 ? 'var(--bad)' : 'var(--brand)'}"></span></div>
-</div>
+</form>
 
-<div class="card card-pad">
-  <div class="card-head">
-    <div class="card-title">{period.label} allowance</div>
-  </div>
-  <div class="field" style="max-width:280px;margin-bottom:0">
-    <label for="inc">How much you get every {period.noun}</label>
-    <input id="inc" class="input" type="number" min="0" step="0.01" value={app.settings.monthlyIncome || ''} oninput={setIncome} placeholder="0.00" />
-  </div>
-
-  <div class="hr"></div>
-  <div class="card-title" style="margin-bottom:12px">Per-category limits</div>
-
-  <div class="grid cols-2">
-    {#each rows as r}
-      <div class="card-pad" style="border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)">
-        <div class="flex between">
-          <div class="flex" style="gap:8px">
-            <span class="dot" style="background:{r.color};width:11px;height:11px"></span>
-            <b style="font-size:13.5px">{r.label}</b>
-            {#if r.id.startsWith('c_')}
-              <button class="tx-del" title="Delete category" aria-label="Delete category" onclick={() => confirm(`Delete the ${r.label} category?`) && removeCategory(r.id)}>
-                <Icon name="trash" size={14} />
-              </button>
-            {/if}
+<div class="card card-pad mt">
+  {#if limits.length}
+    <div class="card-title">
+      {left < 0 ? `Over by ${fmt(-left, code)}` : `${fmt(left, code)} left`} of {fmt(total, code)}
+    </div>
+    <div class="hr"></div>
+    {#each limits as r (r.id)}
+      <div style="margin-bottom:18px">
+        <div class="flex between wrap" style="gap:8px">
+          <b style="font-size:14px">{r.label}</b>
+          <div class="flex" style="gap:6px">
+            <span class="muted" style="font-size:12.5px">{fmt(r.spent, code)} of</span>
+            <input class="input" style="width:100px;padding:6px 8px" type="number" min="0" step="0.01" aria-label="{r.label} limit" value={r.budget} onchange={(e) => setBudget(r.id, e.target.value)} />
+            <button class="tx-del" type="button" title="Remove limit" aria-label="Remove {r.label} limit" onclick={() => setBudget(r.id, 0)}>
+              <Icon name="trash" size={14} />
+            </button>
           </div>
-          <span class="muted" style="font-size:12px">
-            {fmt(r.spent, code)} / {fmt(r.budget, code) || '—'}
-          </span>
         </div>
         <div class="bar mt-s">
-          <span
-            style="width:{pct(Math.min(1, r.pct))};background:{r.over ? 'var(--bad)' : r.pct > 0.8 ? 'var(--warn)' : r.color}"
-          ></span>
-        </div>
-        <div class="flex" style="gap:8px;margin-top:10px">
-          <input
-            class="input"
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="Set limit"
-            value={app.budgets[r.id] || ''}
-            oninput={(e) => setBudget(r.id, e.target.value)}
-            style="padding:8px 10px;font-size:13px"
-          />
-          {#if r.over}
-            <span class="pill" style="background:var(--bad-soft);color:var(--bad)">{pct(r.pct)} over</span>
-          {/if}
+          <span style="width:{pct(Math.min(1, r.pct))};background:{r.over ? 'var(--bad)' : r.pct > 0.8 ? 'var(--warn)' : r.color}"></span>
         </div>
       </div>
     {/each}
-  </div>
-
-  <div class="hr"></div>
-  <div class="card-title" style="margin-bottom:10px">Add your own category</div>
-  <CategoryForm />
+  {:else}
+    <div class="muted" style="font-size:13.5px">No limits yet. Pick a category above, for example Food, and set an amount.</div>
+  {/if}
 </div>
+
+<details class="card card-pad mt">
+  <summary class="card-title" style="cursor:pointer">My own categories</summary>
+  <div style="margin-top:12px">
+    {#each custom as r (r.id)}
+      <div class="flex between" style="margin-bottom:8px">
+        <span class="flex" style="gap:8px"><span class="dot" style="background:{r.color}"></span>{r.label}</span>
+        <button class="tx-del" aria-label="Delete {r.label}" onclick={() => confirm(`Delete the ${r.label} category?`) && removeCategory(r.id)}>
+          <Icon name="trash" size={14} />
+        </button>
+      </div>
+    {/each}
+    <CategoryForm />
+  </div>
+</details>

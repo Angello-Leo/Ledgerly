@@ -4,6 +4,8 @@ A clean, private budget planner. Built with **Svelte 5**, **Vite**, and **Indexe
 sign-in and sync through **Supabase**. Only people the owner has added can use it; everyone
 else sees a private-project screen with a button to email the owner.
 
+https://budget-planner-hn100t1fj-angello8.vercel.app/#/budget
+
 ## Features
 
 - **Dashboard** — spending at a glance: spent, budget left, projected next month, top

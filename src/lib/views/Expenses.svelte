@@ -5,7 +5,8 @@
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt } from '../format.js';
   import { allCategories, cat } from '../categories.js';
-  import { expensesIn, sumExpenses, sumIncome } from '../analytics.js';
+  import { inMonth, isExpense, isIncome } from '../analytics.js';
+  import { allWallets, usesWallet } from '../wallets.js';
   import { todayKey, monthLabel, addMonths, formatDate } from '../date.js';
 
   let { onAdd } = $props();
@@ -13,9 +14,12 @@
   let viewKey = $state(todayKey());
   let query = $state('');
   let catFilter = $state('all');
+  let walletFilter = $state('all');
 
   const code = $derived(app.settings.currency || 'PHP');
-  const monthTx = $derived(expensesIn(app.transactions, viewKey));
+  const monthTx = $derived(
+    app.transactions.filter((t) => inMonth(t, viewKey) && (walletFilter === 'all' || usesWallet(t, walletFilter)))
+  );
   const filtered = $derived(
     monthTx
       .filter((t) => (catFilter === 'all' ? true : t.category === catFilter))
@@ -28,8 +32,8 @@
       .slice()
       .sort((a, b) => b.date - a.date)
   );
-  const total = $derived(sumExpenses(app.transactions, viewKey));
-  const income = $derived(sumIncome(app.transactions, viewKey));
+  const total = $derived(monthTx.filter(isExpense).reduce((s, t) => s + t.amount, 0));
+  const income = $derived(monthTx.filter(isIncome).reduce((s, t) => s + t.amount, 0));
 </script>
 
 <div class="topbar">
@@ -54,6 +58,10 @@
       </button>
     </div>
     <div class="flex" style="gap:10px;flex-wrap:wrap">
+      <select class="select" style="width:auto" aria-label="Wallet" bind:value={walletFilter}>
+        <option value="all">All wallets</option>
+        {#each allWallets() as w}<option value={w.id}>{w.label}</option>{/each}
+      </select>
       <select class="select" style="width:auto" bind:value={catFilter}>
         <option value="all">All categories</option>
         {#each allCategories() as c}<option value={c.id}>{c.label}</option>{/each}

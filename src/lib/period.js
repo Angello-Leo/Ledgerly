@@ -21,7 +21,7 @@ export function periodRange(period, now = new Date()) {
 
 export function sumRange(txs, range, type = 'expense') {
   return txs
-    .filter((t) => (type === 'income' ? t.type === 'income' : t.type !== 'income'))
+    .filter((t) => (type === 'income' ? t.type === 'income' : t.type !== 'income' && t.type !== 'transfer'))
     .filter((t) => t.date >= range.start && t.date <= range.end)
     .reduce((s, t) => s + t.amount, 0);
 }

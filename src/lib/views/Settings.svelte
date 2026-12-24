@@ -3,6 +3,7 @@
   import { sync, clearAccount } from '../sync.svelte.js';
   import SyncCard from '../components/SyncCard.svelte';
   import Icon from '../components/Icon.svelte';
+  import WalletSettings from '../components/WalletSettings.svelte';
   import ThemeToggle from '../components/ThemeToggle.svelte';
   import { CURRENCIES } from '../format.js';
   import { PERIODS, periodOf } from '../period.js';
@@ -126,6 +127,8 @@
     </button>
   </div>
 </div>
+
+<WalletSettings />
 
 <div class="card card-pad mt">
   <div class="card-title">About this app</div>

@@ -6,6 +6,7 @@
   import { fmt, pct } from '../format.js';
   import { PERIODS, periodOf, periodRange, sumRange } from '../period.js';
   import { totalBudget } from '../analytics.js';
+  import { allWallets, balanceOf, usesWallet } from '../wallets.js';
   import { todayKey, monthLabel, shortDate } from '../date.js';
 
   let { onAdd } = $props();
@@ -23,7 +24,15 @@
   const limit = $derived(budget || allowance);
   const left = $derived(limit - spent);
   const used = $derived(limit > 0 ? spent / limit : 0);
-  const recent = $derived([...app.transactions].sort((a, b) => b.date - a.date).slice(0, 5));
+  let walletFilter = $state('all');
+  const wallets = $derived(allWallets().map((w) => ({ ...w, balance: balanceOf(w.id) })));
+  const total = $derived(wallets.reduce((s, w) => s + w.balance, 0));
+  const recent = $derived(
+    app.transactions
+      .filter((t) => walletFilter === 'all' || usesWallet(t, walletFilter))
+      .sort((a, b) => b.date - a.date)
+      .slice(0, 5)
+  );
 </script>
 
 <div class="topbar">
@@ -57,12 +66,32 @@
 
 <div class="card card-pad mt">
   <div class="card-head">
+    <div class="card-title">Wallets</div>
+    <a class="card-sub" style="color:var(--brand-strong)" href="#/settings">Edit balances</a>
+  </div>
+  <div class="flex wrap" style="gap:10px">
+    {#each [{ id: 'all', label: 'All wallets', balance: total }, ...wallets] as w (w.id)}
+      <button
+        class="btn"
+        style="flex:1;min-width:130px;flex-direction:column;align-items:flex-start;gap:2px;{walletFilter === w.id ? 'border-color:var(--brand);background:var(--brand-soft)' : ''}"
+        aria-pressed={walletFilter === w.id}
+        onclick={() => (walletFilter = w.id)}
+      >
+        <span class="muted" style="font-size:12px">{w.label}</span>
+        <span style="font-size:18px">{fmt(w.balance, code)}</span>
+      </button>
+    {/each}
+  </div>
+</div>
+
+<div class="card card-pad mt">
+  <div class="card-head">
     <div class="card-title">Recent transactions</div>
     <a class="card-sub" style="color:var(--brand-strong)" href="#/expenses">View all</a>
   </div>
   {#if recent.length}
     <TxList items={recent} {code} onEdit={onAdd} />
   {:else}
-    <EmptyState title="No transactions yet" sub="Add an expense to start tracking." icon="wallet" />
+    <EmptyState title="No transactions here" sub="Add one to start tracking." icon="wallet" />
   {/if}
 </div>

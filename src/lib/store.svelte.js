@@ -9,6 +9,8 @@ const DEFAULT_SETTINGS = {
   monthStartDay: 1,
   budgetPeriod: 'monthly',
   customCategories: [],
+  customWallets: [],
+  walletStart: {},
   subscriptions: [],
   onboarded: false
 };
@@ -78,6 +80,8 @@ export async function addTransaction(t) {
     type: t.type || 'expense',
     amount: Math.abs(Number(t.amount) || 0),
     category: t.category || 'other',
+    wallet: t.wallet || 'cash',
+    toWallet: t.toWallet || null,
     note: (t.note || '').trim(),
     date: Number(t.date || now),
     createdAt: now,

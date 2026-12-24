@@ -18,10 +18,9 @@
   }
 </script>
 
-<details style="margin-bottom:14px">
-  <summary style="cursor:pointer;font-weight:650;font-size:13.5px">Edit or remove wallets</summary>
-  <div class="muted" style="font-size:12.5px;margin:8px 0 12px">
-    Change a name, or type what is in the wallet right now. To add new money, use the amount box above.
+<div>
+  <div class="muted" style="font-size:12.5px;margin-bottom:12px">
+    Change a name, or type what is in the wallet right now.
   </div>
   {#each allWallets() as w (w.id)}
     <div class="flex" style="gap:8px;margin-bottom:8px">
@@ -34,4 +33,4 @@
     <input class="input" type="text" maxlength="20" placeholder="New wallet, e.g. Maya" aria-label="New wallet name" bind:value={newName} />
     <button class="btn" type="button" onclick={add}>Add</button>
   </div>
-</details>
+</div>

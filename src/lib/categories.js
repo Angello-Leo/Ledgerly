@@ -1,4 +1,4 @@
-// © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
+// © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 import { app } from './store.svelte.js';
 
 // Default spending categories. Colors are chosen to read well in both light and dark.

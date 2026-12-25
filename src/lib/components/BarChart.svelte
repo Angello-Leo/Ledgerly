@@ -1,4 +1,4 @@
-<!-- © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
+<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   // Vertical bar chart for monthly series. data: [{ label, value }]
   let { data = [], height = 220, format = (v) => v, color = 'var(--brand)' } = $props();

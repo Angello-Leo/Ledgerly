@@ -1,7 +1,7 @@
-<!-- © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
+<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   // Attribution footer: visible on every page of the app.
-  const developer = 'Angello Leo';
+  const developer = 'Leo Angello P. Visto';
   const year = new Date().getFullYear();
 </script>
 

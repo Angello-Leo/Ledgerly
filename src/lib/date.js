@@ -1,4 +1,4 @@
-// © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
+// © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 // Month keys are 'YYYY-MM' strings (the unit of a budget / analytics period).
 export function monthKey(d = new Date()) {
   const x = new Date(d);

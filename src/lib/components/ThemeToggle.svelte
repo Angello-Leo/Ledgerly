@@ -1,4 +1,4 @@
-<!-- © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
+<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import { theme, toggleTheme } from '../theme.svelte.js';
   import Icon from './Icon.svelte';

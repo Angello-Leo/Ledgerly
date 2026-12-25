@@ -1,4 +1,4 @@
-// © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
+// © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 // Wallets: where your money is. Balances are worked out from your transactions.
 import { app, updateSettings } from './store.svelte.js';
 

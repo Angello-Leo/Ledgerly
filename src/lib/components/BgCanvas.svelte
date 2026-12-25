@@ -1,4 +1,4 @@
-<!-- © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
+<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   // Fixed background layers: a subtle grid that drifts with the pointer,
   // plus a soft brand-colored spotlight that follows the pointer.

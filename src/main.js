@@ -1,4 +1,4 @@
-// © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
+// © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 import logo from './assets/logo.png';
 import './app.css';
 import './fonts/font.css';

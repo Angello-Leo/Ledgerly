@@ -1,3 +1,4 @@
+// © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 // Sign-in, access and cross-device sync, all through Supabase.
 //
 // Only people the owner has added in Supabase can use the site: sign-ups are turned off and

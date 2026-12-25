@@ -1,3 +1,4 @@
+// © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 // Tiny promise-based IndexedDB wrapper. No external deps.
 const DB_NAME = 'budget-planner';
 const DB_VERSION = 1;

@@ -1,3 +1,4 @@
+-- © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 -- Cross-device sync: one row per transaction, plus one profile row (settings + budgets).
 --
 -- Devices resolve conflicts with "newest change wins", using `updated_at` (milliseconds,

@@ -1,3 +1,4 @@
+<!-- © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   let { values = [], height = 38, color = 'var(--brand)', width = 200 } = $props();
   let path = $derived.by(() => {

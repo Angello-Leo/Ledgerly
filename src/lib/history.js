@@ -1,3 +1,4 @@
+// © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 // Money in, spent and saved for the last few weeks or months.
 import { periodRange, sumRange } from './period.js';
 import { shortDate } from './date.js';

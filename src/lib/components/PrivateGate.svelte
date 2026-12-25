@@ -1,6 +1,8 @@
+<!-- © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import Icon from './Icon.svelte';
   import SignInForm from './SignInForm.svelte';
+  import Footer from './Footer.svelte';
   import logo from '../../assets/logo.png';
 
   const contact = import.meta.env.VITE_CONTACT_EMAIL;
@@ -27,4 +29,5 @@
       <SignInForm />
     </div>
   </div>
+  <Footer />
 </main>

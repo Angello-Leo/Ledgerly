@@ -1,3 +1,4 @@
+/* © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. */
 :root {
   --bg: #f5f6f8;
   --bg-grad: radial-gradient(1200px 600px at 100% -10%, #eceefe 0%, rgba(236, 238, 254, 0) 60%),
@@ -203,6 +204,46 @@ button {
   min-width: 0;
   padding: 26px 34px 60px;
   max-width: 1180px;
+}
+.app-footer {
+  margin-top: 56px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  color: var(--muted-2);
+}
+.foot-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.foot-brand {
+  font-weight: 700;
+  color: var(--text-2);
+  letter-spacing: 0.2px;
+}
+.foot-sep {
+  color: var(--muted-2);
+}
+.foot-dev strong {
+  color: var(--text-2);
+}
+.foot-legal {
+  margin: 0 auto;
+  max-width: 640px;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+@media (max-width: 880px) {
+  .app-footer {
+    margin-top: 40px;
+    padding-bottom: 8px;
+  }
 }
 .topbar {
   display: flex;
@@ -740,6 +781,14 @@ button {
   display: grid;
   place-items: center;
   padding: 20px 14px;
+}
+.gate .app-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  margin: 0;
+  padding: 0 14px;
 }
 .gate-card {
   width: 100%;

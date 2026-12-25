@@ -6,6 +6,26 @@ else sees a private-project screen with a button to email the owner.
 
 https://budget-planner-hn100t1fj-angello8.vercel.app/#/budget
 
+## Copyright and license
+
+**Copyright © 2026 Angello Leo. All rights reserved.**
+
+Ledgerly is **proprietary software**, not open source. The source code in this
+repository is published for **viewing and reference only**. No license is
+granted to use, copy, modify, fork, redistribute, sublicense, or create
+derivative works from any part of the code, designs, branding, or documentation.
+
+If you want to use Ledgerly or build something with it, ask first:
+**gellovisto@gmail.com**.
+
+Unauthorized copying, reproduction, distribution, or use of this project or its
+code is a violation of applicable copyright law and may result in civil action,
+criminal liability, and DMCA or equivalent takedown notices. Angello Leo
+actively monitors for unauthorized use.
+
+The full terms are in [`LICENSE`](LICENSE). The app also shows an attribution
+and copyright notice in its footer on every page.
+
 ## Features
 
 - **Dashboard** — spending at a glance: spent, budget left, projected next month, top
@@ -73,8 +93,9 @@ where email = 'person@example.com';
 ```
 
 The private screen keeps visitors out of the planner, but like any website its code can be
-downloaded by anyone. The data itself is protected by the database: row level security
-limits each account to its own rows.
+downloaded by anyone. The source is published for reference only — reuse requires written
+permission (see [Copyright and license](#copyright-and-license)). The data itself is
+protected by the database: row level security limits each account to its own rows.
 
 The database setup is in `supabase/migrations/`; apply the files in order to a new project.
 

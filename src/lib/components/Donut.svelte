@@ -1,3 +1,4 @@
+<!-- © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   let { segments = [], size = 170, thickness = 20, centerTop = '', centerSub = '' } = $props();
   let total = $derived(segments.reduce((s, x) => s + (x.value || 0), 0));

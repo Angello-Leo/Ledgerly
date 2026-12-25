@@ -1,3 +1,4 @@
+// © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 // Weekly / monthly budget periods. Weeks start on Monday.
 export const PERIODS = {
   weekly: { label: 'Weekly', noun: 'week', perMonth: 52 / 12 },

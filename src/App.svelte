@@ -1,3 +1,4 @@
+<!-- © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import { onMount, untrack } from 'svelte';
   import { app, updateSettings } from './lib/store.svelte.js';
@@ -24,6 +25,7 @@
   import Budget from './lib/views/Budget.svelte';
   import Insights from './lib/views/Insights.svelte';
   import Settings from './lib/views/Settings.svelte';
+  import Footer from './lib/components/Footer.svelte';
 
   let route = $state('');
   let modalOpen = $state(false);
@@ -135,6 +137,7 @@
           <Dashboard onAdd={openAdd} />
         {/if}
       {/key}
+      <Footer />
     </main>
   </div>
   {#if sync.enabled}

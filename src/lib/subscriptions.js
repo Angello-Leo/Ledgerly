@@ -1,3 +1,4 @@
+// © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 // Subscriptions: each due payment is added as a normal expense, automatically.
 import { app, addTransaction, updateSettings } from './store.svelte.js';
 import * as db from './db.js';

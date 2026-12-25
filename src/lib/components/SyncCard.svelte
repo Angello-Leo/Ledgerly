@@ -1,3 +1,4 @@
+<!-- © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import { sync, syncNow, signOut } from '../sync.svelte.js';
 

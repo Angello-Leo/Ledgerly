@@ -1,3 +1,4 @@
+// © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 // Seasonal themes. Change the months, symbols or colors here.
 export const SEASONS = {
   newyear: { label: 'New Year', months: [1], icons: ['✨', '🎆', '🎉'], tint: '#eab308', motion: 'rise', count: 18 },

@@ -1,3 +1,4 @@
+// © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 // Currency support. Amounts are always stored in Philippine Peso (PHP) as the
 // base unit; everything is converted to the chosen display currency at render time.
 // `rate` = display units per 1 PHP.

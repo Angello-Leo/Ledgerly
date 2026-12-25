@@ -1,9 +1,16 @@
 {
   "name": "budget-planner",
   "version": "1.0.0",
-  "private": true,
+  "private": false,
   "type": "module",
   "description": "A clean, personal budget planner with analytics and a lightweight ML insights engine.",
+  "author": "Angello Leo <gellovisto@gmail.com>",
+  "license": "LicenseRef-Proprietary",
+  "homepage": "https://github.com/Angello-Leo/Ledgerly#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Angello-Leo/Ledgerly.git"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

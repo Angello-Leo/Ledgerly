@@ -1,3 +1,4 @@
+-- © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 -- The owner adds and removes people in Supabase (Authentication → Users). Removing someone
 -- also removes their data; without this, Supabase refuses to delete a user who has any.
 

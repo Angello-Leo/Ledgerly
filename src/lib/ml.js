@@ -1,3 +1,4 @@
+// © 2026 Angello Leo. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 // Lightweight, dependency-free "ML" layer.
 //
 //  * forecastNextMonth  – seasonal trend forecast (Holt-Winters-lite) of next

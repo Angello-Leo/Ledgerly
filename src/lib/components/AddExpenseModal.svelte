@@ -116,7 +116,8 @@
       <div class="field">
         <label for="cat">Category</label>
         <select id="cat" class="select" bind:value={category}>
-          {#each allCategories() as c}
+          <!-- Subscriptions are added from their own tab. -->
+          {#each allCategories().filter((c) => c.id !== 'subscriptions' || initial.category === c.id) as c}
             <option value={c.id}>{c.label}</option>
           {/each}
         </select>

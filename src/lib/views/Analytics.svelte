@@ -45,6 +45,13 @@
         : anchor.toLocaleString('en-US', { month: 'long', year: 'numeric' })
   );
 
+  // Green is what is left of the money that came in; red means more went out than came in.
+  const savings = $derived(
+    current.saved >= 0
+      ? [{ color: 'var(--good)', value: current.saved }, { color: '#818cf8', value: current.spent }]
+      : [{ color: 'var(--bad)', value: 1 }]
+  );
+
   const rows = $derived.by(() => {
     const byCat = {};
     for (const t of app.transactions) {
@@ -119,7 +126,8 @@
     <SavingsChart {data} {code} />
   </div>
 
-  <div class="card card-pad mt">
+  <div class="grid cols-2 mt">
+  <div class="card card-pad">
     <div class="card-head"><div class="card-title">Where your money went</div><div class="card-sub">{title}</div></div>
     {#if rows.length}
       <div class="flex wrap" style="gap:22px">
@@ -138,5 +146,34 @@
     {:else}
       <div class="muted" style="font-size:13.5px">No spending in this {noun}.</div>
     {/if}
+  </div>
+
+  <div class="card card-pad">
+    <div class="card-head"><div class="card-title">Your savings</div><div class="card-sub">{title}</div></div>
+    {#if current.moneyIn > 0}
+      <div class="flex wrap" style="gap:22px">
+        <Donut segments={savings} centerTop={current.saved >= 0 ? pct(current.saved / current.moneyIn) : 'Over'} centerSub={current.saved >= 0 ? 'saved' : 'spent'} />
+        <div class="legend" style="flex:1;min-width:190px">
+          <div class="legend-item" style="width:100%">
+            <span class="dot" style="background:{current.saved >= 0 ? 'var(--good)' : 'var(--bad)'}"></span>
+            <span style="flex:1">{current.saved >= 0 ? 'Saved' : 'Overspent'}</span>
+            <b class="mono">{fmt(Math.abs(current.saved), code)}</b>
+          </div>
+          <div class="legend-item" style="width:100%">
+            <span class="dot" style="background:#818cf8"></span>
+            <span style="flex:1">Spent</span>
+            <b class="mono">{fmt(current.spent, code)}</b>
+          </div>
+          <div class="legend-item" style="width:100%">
+            <span class="dot" style="background:var(--muted)"></span>
+            <span style="flex:1">Money in</span>
+            <b class="mono">{fmt(current.moneyIn, code)}</b>
+          </div>
+        </div>
+      </div>
+    {:else}
+      <div class="muted" style="font-size:13.5px">No money added in this {noun}, so savings can't be worked out yet.</div>
+    {/if}
+  </div>
   </div>
 {/if}

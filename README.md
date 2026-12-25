@@ -4,7 +4,8 @@ A clean, private budget planner. Built with **Svelte 5**, **Vite**, and **Indexe
 sign-in and sync through **Supabase**. Only people the owner has added can use it; everyone
 else sees a private-project screen with a button to email the owner.
 
-https://budget-planner-murex-three.vercel.app
+Checkout this link for more details and a tutorial:
+https://angello-leo.github.io/Welcome_to_Ledgerly/
 
 ## Copyright and license
 

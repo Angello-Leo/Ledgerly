@@ -2,7 +2,8 @@
 
 A clean, private budget planner. Built with **Svelte 5**, **Vite**, and **IndexedDB**, with
 sign-in and sync through **Supabase**. Only people the owner has added can use it; everyone
-else sees a private-project screen with a button to email the owner.
+else sees a private-project screen with a button to email the owner. This website is heavily
+aided and utilized the use of Artificial Intelligence Agents. 
 
 Checkout this link for more details and a tutorial:
 https://angello-leo.github.io/Welcome_to_Ledgerly/

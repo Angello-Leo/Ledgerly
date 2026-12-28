@@ -1,4 +1,3 @@
-<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import { onMount, untrack } from 'svelte';
   import { app, updateSettings } from './lib/store.svelte.js';
@@ -15,6 +14,11 @@
   import SetPassword from './lib/components/SetPassword.svelte';
   import AllowancePrompt from './lib/components/AllowancePrompt.svelte';
   import { allowanceKey } from './lib/period.js';
+  import Debts from './lib/views/Debts.svelte';
+  import DebtAlert from './lib/components/DebtAlert.svelte';
+  import UpdateLog from './lib/components/UpdateLog.svelte';
+  import { hasSeenUpdate, markUpdateSeen } from './lib/changelog.js';
+  import { urgentDebts } from './lib/debts.js';
   import Nav from './lib/components/Nav.svelte';
   import BgCanvas from './lib/components/BgCanvas.svelte';
   import Modal from './lib/components/Modal.svelte';
@@ -25,7 +29,6 @@
   import Budget from './lib/views/Budget.svelte';
   import Insights from './lib/views/Insights.svelte';
   import Settings from './lib/views/Settings.svelte';
-  import Footer from './lib/components/Footer.svelte';
 
   let route = $state('');
   let modalOpen = $state(false);
@@ -61,6 +64,23 @@
     return sync.access === 'open' && app.ready && checkedOnline;
   }
 
+  // The update log shows once per version on each device.
+  let updateSeen = $state(hasSeenUpdate());
+  const showUpdate = $derived(canAsk() && app.settings.onboarded && !updateSeen);
+  function closeUpdate() {
+    markUpdateSeen();
+    updateSeen = true;
+  }
+
+  // Debt reminders are checked once, each time the app is opened.
+  let debtAlert = $state([]);
+  let debtsChecked = false;
+  $effect(() => {
+    if (debtsChecked || !canAsk() || !app.settings.onboarded) return;
+    debtsChecked = true;
+    untrack(() => (debtAlert = urgentDebts()));
+  });
+
   // Deduct due subscriptions once the data is loaded (and synced, or known to be offline).
   const canCharge = $derived(sync.access === 'open' && app.ready && checkedOnline);
   $effect(() => {
@@ -94,6 +114,7 @@
       });
     }
     showOnboard = false;
+    closeUpdate(); // new people don't need a list of what changed
   }
 
   onMount(() => {
@@ -129,6 +150,8 @@
           <Budget />
         {:else if route === 'subscriptions'}
           <Subscriptions />
+        {:else if route === 'debts'}
+          <Debts />
         {:else if route === 'insights'}
           <Insights onAdd={openAdd} />
         {:else if route === 'settings'}
@@ -137,7 +160,6 @@
           <Dashboard onAdd={openAdd} />
         {/if}
       {/key}
-      <Footer />
     </main>
   </div>
   {#if sync.enabled}
@@ -151,8 +173,15 @@
 
 {#if sync.needsPassword && sync.access === 'open'}
   <SetPassword />
-{:else if askAllowance && !allowanceLater && !modalOpen && !showOnboard}
-  <AllowancePrompt onLater={() => (allowanceLater = true)} />
+{:else if !modalOpen && !showOnboard}
+  <!-- One popup at a time: what's new, then debts, then allowance. -->
+  {#if showUpdate}
+    <UpdateLog onClose={closeUpdate} />
+  {:else if debtAlert.length}
+    <DebtAlert debts={debtAlert} onClose={() => (debtAlert = [])} />
+  {:else if askAllowance && !allowanceLater}
+    <AllowancePrompt onLater={() => (allowanceLater = true)} />
+  {/if}
 {/if}
 
 {#if showOnboard && !sync.needsPassword}

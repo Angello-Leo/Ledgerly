@@ -1,4 +1,3 @@
-// © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 // Reactive app store (Svelte 5 runes module). Single source of truth.
 import * as db from './db.js';
 import { PERIODS, periodOf } from './period.js';
@@ -19,6 +18,7 @@ const DEFAULT_SETTINGS = {
   allowanceMuted: false,
   budgetSwitch: null,
   subscriptions: [],
+  debts: [],
   onboarded: false
 };
 

@@ -1,4 +1,3 @@
-<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import { onMount, untrack } from 'svelte';
   import Modal from './Modal.svelte';
@@ -44,7 +43,20 @@
     document.getElementById('amt')?.focus();
   });
 
+  function chooseCategory(e) {
+    if (e.target.value !== '__new') {
+      category = e.target.value;
+      return;
+    }
+    e.target.value = category;
+    adding = true;
+  }
+
   function submit() {
+    if (adding && type === 'expense') {
+      error = 'Save or cancel the new category first.';
+      return;
+    }
     const amt = parseFloat(amount);
     if (!(amt > 0)) {
       error = 'Enter an amount greater than zero.';
@@ -116,13 +128,13 @@
     {#if type === 'expense'}
       <div class="field">
         <label for="cat">Category</label>
-        <select id="cat" class="select" bind:value={category}>
-          <!-- Subscriptions are added from their own tab. -->
-          {#each allCategories().filter((c) => c.id !== 'subscriptions' || initial.category === c.id) as c}
+        <select id="cat" class="select" value={category} onchange={chooseCategory}>
+          <!-- Subscriptions and debt payments are added from their own tabs. -->
+          {#each allCategories().filter((c) => !['subscriptions', 'debt'].includes(c.id) || initial.category === c.id) as c}
             <option value={c.id}>{c.label}</option>
           {/each}
+          <option value="__new">+ Add a new category…</option>
         </select>
-        <button class="btn btn-ghost btn-sm" type="button" onclick={() => (adding = !adding)}>+ New category</button>
       </div>
     {/if}
     <div class="field">
@@ -133,7 +145,7 @@
 
   {#if adding && type === 'expense'}
     <div class="field">
-      <CategoryForm onAdded={(id) => { category = id; adding = false; }} />
+      <CategoryForm onAdded={(id) => { category = id; adding = false; error = ''; }} onCancel={() => { adding = false; error = ''; }} />
     </div>
   {/if}
 

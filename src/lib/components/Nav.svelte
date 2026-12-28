@@ -1,4 +1,3 @@
-<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import Icon from './Icon.svelte';
   import { toggleTheme, theme } from '../theme.svelte.js';
@@ -17,6 +16,7 @@
     { id: 'analytics', label: 'Analytics', icon: 'chart' },
     { id: 'budget', label: 'Budget', icon: 'target' },
     { id: 'subscriptions', label: 'Subscriptions', short: 'Subs', icon: 'repeat' },
+    { id: 'debts', label: 'Debts', icon: 'debt' },
     { id: 'insights', label: 'Insights', icon: 'sparkles' },
     { id: 'settings', label: 'Settings', icon: 'settings' }
   ];

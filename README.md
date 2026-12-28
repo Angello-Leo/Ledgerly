@@ -51,6 +51,9 @@ and copyright notice in its footer on every page.
 - **Private access** — no sign-ups. The owner adds and removes people in Supabase, and each
   person sees only their own data. The side menu shows the name from their profile.
 
+  ## Changelog
+See [CHANGELOG.md](CHANGELOG.md) for all updates.
+
 ## Getting started
 
 ```bash

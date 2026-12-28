@@ -1,9 +1,9 @@
-<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import { untrack } from 'svelte';
   import { app } from '../store.svelte.js';
   import Icon from '../components/Icon.svelte';
   import Calendar from '../components/Calendar.svelte';
+  import FlowFilter from '../components/FlowFilter.svelte';
   import TxList from '../components/TxList.svelte';
   import Donut from '../components/Donut.svelte';
   import SavingsChart from '../components/SavingsChart.svelte';
@@ -30,6 +30,11 @@
     dayRange
       ? app.transactions.filter((t) => t.date >= dayRange.start && t.date <= dayRange.end).sort((a, b) => b.date - a.date)
       : []
+  );
+
+  let flow = $state('all');
+  const shownItems = $derived(
+    dayItems.filter((t) => (flow === 'all' ? true : flow === 'in' ? t.type === 'income' : t.type === 'expense'))
   );
 
   function pick(day) {
@@ -118,7 +123,8 @@
           <b class="mono" style="font-size:20px;color:var(--bad)">{fmt(sumRange(app.transactions, dayRange), code)}</b>
         </div>
       </div>
-      <TxList items={dayItems} {code} onEdit={onAdd} />
+      <div style="margin-bottom:6px"><FlowFilter bind:value={flow} /></div>
+      <TxList items={shownItems} {code} onEdit={onAdd} />
     </div>
   {/if}
 

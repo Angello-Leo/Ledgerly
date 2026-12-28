@@ -1,3 +1,4 @@
+<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import { onMount, untrack } from 'svelte';
   import { app, updateSettings } from './lib/store.svelte.js';

@@ -1,8 +1,7 @@
-<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import Icon from './Icon.svelte';
-  import SignInForm from './SignInForm.svelte';
   import Footer from './Footer.svelte';
+  import SignInForm from './SignInForm.svelte';
   import logo from '../../assets/logo.png';
 
   const contact = import.meta.env.VITE_CONTACT_EMAIL;
@@ -14,7 +13,7 @@
     `&body=${encodeURIComponent('Hi,\n\nCould you please give me access to your budget planner?\n\nThank you!')}`;
 </script>
 
-<main class="gate">
+<main class="gate" style="align-content:center">
   <div class="card gate-card">
     <img class="brand-logo" src={logo} alt="" />
     <h1>This is a private project</h1>
@@ -29,5 +28,6 @@
       <SignInForm />
     </div>
   </div>
+
   <Footer />
 </main>

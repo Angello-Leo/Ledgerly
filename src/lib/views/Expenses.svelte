@@ -1,7 +1,7 @@
-<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import { app } from '../store.svelte.js';
   import Icon from '../components/Icon.svelte';
+  import FlowFilter from '../components/FlowFilter.svelte';
   import TxList from '../components/TxList.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt } from '../format.js';
@@ -16,6 +16,7 @@
   let query = $state('');
   let catFilter = $state('all');
   let walletFilter = $state('all');
+  let flow = $state('all'); // all, money in or money out
 
   const code = $derived(app.settings.currency || 'PHP');
   const monthTx = $derived(
@@ -23,6 +24,7 @@
   );
   const filtered = $derived(
     monthTx
+      .filter((t) => (flow === 'all' ? true : flow === 'in' ? isIncome(t) : isExpense(t)))
       .filter((t) => (catFilter === 'all' ? true : t.category === catFilter))
       .filter((t) =>
         query
@@ -70,6 +72,7 @@
       <input class="input" style="flex:1;min-width:150px" type="search" placeholder="Search note…" bind:value={query} />
     </div>
   </div>
+  <div style="margin-top:12px"><FlowFilter bind:value={flow} /></div>
   <div class="hr"></div>
   <div class="flex between" style="font-size:13px">
     <span class="muted">{filtered.length} transaction{filtered.length === 1 ? '' : 's'} in {monthLabel(viewKey)}</span>

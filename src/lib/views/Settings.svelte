@@ -1,7 +1,8 @@
-<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import { app, updateSettings, resetAll, setPeriod } from '../store.svelte.js';
   import { sync, clearAccount } from '../sync.svelte.js';
+  import UpdateLog from '../components/UpdateLog.svelte';
+  import { VERSION } from '../changelog.js';
   import SyncCard from '../components/SyncCard.svelte';
   import Icon from '../components/Icon.svelte';
   import ThemeToggle from '../components/ThemeToggle.svelte';
@@ -9,6 +10,7 @@
   import { PERIODS, periodOf } from '../period.js';
   import { SEASONS, season, setSeason } from '../season.svelte.js';
 
+  let showLog = $state(false);
   let name = $derived(app.settings.name);
 
   function saveName(e) {
@@ -135,3 +137,12 @@
     recurring-charge detection, fully on-device.
   </div>
 </div>
+
+<div class="card card-pad mt flex between">
+  <span>Ledgerly version {VERSION}</span>
+  <button class="btn btn-sm" onclick={() => (showLog = true)}>Update history</button>
+</div>
+
+{#if showLog}
+  <UpdateLog all onClose={() => (showLog = false)} />
+{/if}

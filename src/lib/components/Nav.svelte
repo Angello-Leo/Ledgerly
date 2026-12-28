@@ -16,6 +16,7 @@
     { id: 'analytics', label: 'Analytics', icon: 'chart' },
     { id: 'budget', label: 'Budget', icon: 'target' },
     { id: 'subscriptions', label: 'Subscriptions', short: 'Subs', icon: 'repeat' },
+    { id: 'goals', label: 'Goals', icon: 'flag' },
     { id: 'debts', label: 'Debts', icon: 'debt' },
     { id: 'insights', label: 'Insights', icon: 'sparkles' },
     { id: 'settings', label: 'Settings', icon: 'settings' }

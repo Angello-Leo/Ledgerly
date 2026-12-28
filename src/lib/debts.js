@@ -1,10 +1,15 @@
 // Debts are kept in settings, so they sync with your account like everything else there.
-import { app, updateSettings, addTransaction } from './store.svelte.js';
+import { app, updateSettings, addTransaction, updateTransaction, deleteTransaction } from './store.svelte.js';
 
 export const SOON_DAYS = 3; // "almost due" starts this many days before
 
+// Money you lent sits here until it is paid back. It is a transfer, so it is never
+// counted as spending or as earnings.
+export const LENT = 'lent';
+
 export const allDebts = () => app.settings.debts || [];
 export const remaining = (d) => Math.max(0, Math.round((d.amount - (d.paid || 0)) * 100) / 100);
+export const totalOf = (kind) => allDebts().filter((d) => d.kind === kind).reduce((s, d) => s + remaining(d), 0);
 
 export function daysLeft(due, now = new Date()) {
   const [y, m, d] = due.split('-').map(Number);
@@ -23,29 +28,39 @@ export function dueText(debt) {
 export const isUrgent = (d) => remaining(d) > 0 && daysLeft(d.due) <= SOON_DAYS;
 export const urgentDebts = () => allDebts().filter(isUrgent).sort((a, b) => a.due.localeCompare(b.due));
 
-export function saveDebt(debt) {
+// `wallet` is where lent money came from. Borrowing never touches your wallets.
+export function saveDebt(debt, wallet) {
   const list = allDebts();
-  const exists = list.some((d) => d.id === debt.id);
-  return updateSettings({
-    debts: exists ? list.map((d) => (d.id === debt.id ? { ...d, ...debt } : d)) : [...list, { ...debt, id: 'd_' + Date.now().toString(36), paid: 0 }]
-  });
+  const old = list.find((d) => d.id === debt.id);
+  const next = old ? { ...old, ...debt } : { ...debt, id: 'd_' + Date.now().toString(36), paid: 0 };
+  if (next.kind === 'owed' && wallet) {
+    const entry = { amount: next.amount, wallet, note: `Lent to ${next.name}` };
+    if (next.txId) updateTransaction(next.txId, entry);
+    else if (!old) {
+      next.txId = `lend-${next.id}`;
+      addTransaction({ ...entry, id: next.txId, type: 'transfer', category: 'transfer', toWallet: LENT });
+    }
+  }
+  return updateSettings({ debts: old ? list.map((d) => (d.id === next.id ? next : d)) : [...list, next] });
 }
 
-export const removeDebt = (id) => updateSettings({ debts: allDebts().filter((d) => d.id !== id) });
+export function removeDebt(id) {
+  const debt = allDebts().find((d) => d.id === id);
+  // Nothing paid back yet: treat it as a mistake and return the money to the wallet.
+  if (debt?.txId && !(debt.paid > 0)) deleteTransaction(debt.txId);
+  return updateSettings({ debts: allDebts().filter((d) => d.id !== id) });
+}
 
-// Paying (or being paid) lowers what is left and, if a wallet is given, moves the money there.
+// Paying (or being paid) lowers what is left and, if a wallet is given, moves the money.
 export function payDebt(debt, amount, wallet) {
   const value = Math.min(amount, remaining(debt));
   if (!(value > 0)) return;
   if (wallet) {
-    const mine = debt.kind === 'owe';
-    addTransaction({
-      type: mine ? 'expense' : 'income',
-      category: mine ? 'debt' : 'funds',
-      amount: value,
-      wallet,
-      note: mine ? `Debt payment to ${debt.name}` : `Debt paid back by ${debt.name}`
-    });
+    addTransaction(
+      debt.kind === 'owe'
+        ? { type: 'expense', category: 'debt', amount: value, wallet, note: `Debt payment to ${debt.name}` }
+        : { type: 'transfer', category: 'transfer', amount: value, wallet: LENT, toWallet: wallet, note: `Paid back by ${debt.name}` }
+    );
   }
-  return saveDebt({ id: debt.id, paid: (debt.paid || 0) + value });
+  return updateSettings({ debts: allDebts().map((d) => (d.id === debt.id ? { ...d, paid: (d.paid || 0) + value } : d)) });
 }

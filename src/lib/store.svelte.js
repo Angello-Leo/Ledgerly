@@ -19,6 +19,8 @@ const DEFAULT_SETTINGS = {
   budgetSwitch: null,
   subscriptions: [],
   debts: [],
+  goal: null,
+  plans: [],
   onboarded: false
 };
 

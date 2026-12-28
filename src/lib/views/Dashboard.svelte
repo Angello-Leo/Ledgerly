@@ -1,4 +1,3 @@
-<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import { app, setPeriod } from '../store.svelte.js';
   import Icon from '../components/Icon.svelte';
@@ -7,6 +6,8 @@
   import { fmt, pct } from '../format.js';
   import { PERIODS, periodOf, periodRange, sumRange } from '../period.js';
   import { totalBudget } from '../analytics.js';
+  import { totalOf } from '../debts.js';
+  import { goalProgress } from '../goals.js';
   import AddFundsModal from '../components/AddFundsModal.svelte';
   import Modal from '../components/Modal.svelte';
   import WalletSettings from '../components/WalletSettings.svelte';
@@ -42,6 +43,10 @@
   let addFunds = $state(false);
   const wallets = $derived(allWallets().map((w) => ({ ...w, balance: balanceOf(w.id) })));
   const total = $derived(wallets.reduce((s, w) => s + w.balance, 0));
+  const iOwe = $derived(totalOf('owe'));
+  const owedToMe = $derived(totalOf('owed'));
+  const goal = $derived(app.settings.goal ? goalProgress(app.settings.goal, app.transactions) : null);
+  const goalNoun = $derived(app.settings.goal?.every === 'weekly' ? 'week' : 'month');
   const recent = $derived(
     app.transactions
       .filter((t) => walletFilter === 'all' || usesWallet(t, walletFilter))
@@ -67,9 +72,26 @@
   </div>
 </div>
 
+{#if goal}
+  <a href="#/goals" class="card card-pad flex between wrap" style="gap:8px;margin-bottom:16px;color:var(--text)">
+    <b>Savings streak: {goal.streak} {goalNoun}{goal.streak === 1 ? '' : 's'}</b>
+    <span class="muted">Goal {Math.round(goal.share * 100)}% saved</span>
+  </a>
+{/if}
+
 <div class="card card-pad stat">
   <div class="label">Total money</div>
-  <div class="value" style="font-size:38px;color:{total < 0 ? 'var(--bad)' : 'var(--text)'}">{fmt(total, code)}</div>
+  <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px">
+    <div class="value" style="font-size:38px;color:{total < 0 ? 'var(--bad)' : 'var(--text)'}">{fmt(total, code)}</div>
+    <span style="display:inline-flex;gap:10px">
+    {#if iOwe > 0}
+      <a href="#/debts" style="color:var(--bad);font-weight:700;font-size:16px;white-space:nowrap" aria-label="You owe {fmt(iOwe, code)}">(−{fmt(iOwe, code)})</a>
+    {/if}
+    {#if owedToMe > 0}
+      <a href="#/debts" style="color:var(--good);font-weight:700;font-size:16px;white-space:nowrap" aria-label="Owed to you {fmt(owedToMe, code)}">(+{fmt(owedToMe, code)})</a>
+    {/if}
+    </span>
+  </div>
   <div class="hr"></div>
   {#if budget > 0}
     <div class="flex between wrap">

@@ -1,4 +1,3 @@
-// © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited.
 // Wallets: where your money is. Balances are worked out from your transactions.
 import { app, updateSettings } from './store.svelte.js';
 
@@ -18,6 +17,7 @@ function merged() {
 export const allWallets = () => merged().filter((w) => !w.hidden);
 
 export function walletName(id = 'cash') {
+  if (id === 'lent') return 'Lent out';
   return merged().find((w) => w.id === id)?.label || 'Cash';
 }
 

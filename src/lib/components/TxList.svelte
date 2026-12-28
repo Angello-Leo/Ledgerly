@@ -1,4 +1,3 @@
-<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import Icon from './Icon.svelte';
   import { fmt } from '../format.js';
@@ -34,9 +33,12 @@
         <div class="tx-meta">{shortDate(t.date)} · {v.meta}</div>
       </div>
       <div class="tx-amt" style={t.type === 'income' ? 'color:var(--good)' : ''}>{v.sign}{fmt(t.amount, code)}</div>
-      <button class="tx-del" title="Edit" onclick={() => onEdit?.(t)} aria-label="Edit">
-        <Icon name="edit" size={15} />
-      </button>
+      <!-- Lent money is changed from the Debts page. -->
+      {#if t.wallet !== 'lent' && t.toWallet !== 'lent'}
+        <button class="tx-del" title="Edit" onclick={() => onEdit?.(t)} aria-label="Edit">
+          <Icon name="edit" size={15} />
+        </button>
+      {/if}
       <button class="tx-del" title="Delete" onclick={() => deleteTransaction(t.id)} aria-label="Delete">
         <Icon name="trash" size={15} />
       </button>

@@ -1,5 +1,5 @@
-<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
+  import SafeToSpend from '../components/SafeToSpend.svelte';
   import { app, setBudget, setPeriod, removeCategory, updateSettings } from '../store.svelte.js';
   import Icon from '../components/Icon.svelte';
   import WalletPicker from '../components/WalletPicker.svelte';
@@ -48,6 +48,8 @@
     {/each}
   </div>
 </div>
+
+<SafeToSpend showEdit={false} />
 
 <div class="card card-pad" style="margin-bottom:16px">
   <div class="field" style="margin-bottom:0">

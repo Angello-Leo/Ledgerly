@@ -2,7 +2,24 @@
 
 All notable changes to Ledgerly are listed here. Newest version first.
 
-## [1.1] - 2026-12-28
+## [1.2.0] - 2026-12-28
+
+### Added
+- What you owe (red) and what is owed to you (green) beside your total money.
+- One-tap repeat of frequent expenses and search across all months.
+- "Safe to spend today" on Expenses and Budget, with budget left and spending outside the budget.
+- One-year savings goal with weekly or monthly targets and a savings streak.
+- Planned purchases.
+
+### Changed
+- Lending money now takes it from the wallet you choose. Borrowing leaves wallets as they are.
+- Expenses now shows only spending, by month or a picked day, grouped by day.
+
+### Fixed
+- Month title and controls on Expenses are centered on phones.
+- Long notes are no longer cut off on phones.
+
+## [1.1.0] - 2026-12-28
 
 ### Added
 - Debts section for what you owe and what others owe you, with full or partial payments.
@@ -14,7 +31,7 @@ All notable changes to Ledgerly are listed here. Newest version first.
 - Adding a new category is clearer.
 - "Other" always stays at the bottom of the category list.
 
-## [1.0] - December 2026
+## [1.0.0] - December 2026
 
 ### Added
 - Allowance on a weekly or monthly schedule, with a reminder to add it.

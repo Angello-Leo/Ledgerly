@@ -1,4 +1,3 @@
-/* © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. */
 :root {
   --bg: #f5f6f8;
   --bg-grad: radial-gradient(1200px 600px at 100% -10%, #eceefe 0%, rgba(236, 238, 254, 0) 60%),
@@ -204,46 +203,6 @@ button {
   min-width: 0;
   padding: 26px 34px 60px;
   max-width: 1180px;
-}
-.app-footer {
-  margin-top: 56px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
-  text-align: center;
-  color: var(--muted-2);
-}
-.foot-top {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 6px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.foot-brand {
-  font-weight: 700;
-  color: var(--text-2);
-  letter-spacing: 0.2px;
-}
-.foot-sep {
-  color: var(--muted-2);
-}
-.foot-dev strong {
-  color: var(--text-2);
-}
-.foot-legal {
-  margin: 0 auto;
-  max-width: 640px;
-  font-size: 11.5px;
-  line-height: 1.55;
-}
-@media (max-width: 880px) {
-  .app-footer {
-    margin-top: 40px;
-    padding-bottom: 8px;
-  }
 }
 .topbar {
   display: flex;
@@ -782,14 +741,6 @@ button {
   place-items: center;
   padding: 20px 14px;
 }
-.gate .app-footer {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 18px;
-  margin: 0;
-  padding: 0 14px;
-}
 .gate-card {
   width: 100%;
   max-width: 400px;
@@ -1063,5 +1014,66 @@ button {
   .more-menu a.active {
     color: var(--brand-strong);
     background: var(--brand-soft);
+  }
+}
+
+/* ---------- Expenses page ---------- */
+.spend-head {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+  margin-bottom: 14px;
+}
+.spend-head .cal {
+  width: 100%;
+}
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.goal-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+  font-size: 13px;
+}
+.spend-total {
+  font-size: 34px;
+  font-weight: 800;
+}
+.quick-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+}
+.quick-row > * {
+  flex: none;
+  white-space: nowrap;
+}
+.spend-find {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+@media (max-width: 560px) {
+  /* long notes wrap instead of being cut off */
+  .tx {
+    gap: 8px;
+  }
+  .tx-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tx-del {
+    padding: 6px 3px;
   }
 }

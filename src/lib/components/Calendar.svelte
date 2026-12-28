@@ -1,9 +1,8 @@
-<!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import { untrack } from 'svelte';
 
   // A small calendar drawn by the app, so it works the same on phones and computers.
-  let { picked, transactions = [], onPick } = $props();
+  let { picked, transactions = [], onPick, spentOnly = false } = $props();
 
   // Open on the month of the chosen day.
   const start = new Date(untrack(() => picked) || Date.now());
@@ -54,7 +53,7 @@
     {/each}
   </div>
   <div class="cal-key">
-    <span><i style="background:var(--good)"></i> earned</span>
+    {#if !spentOnly}<span><i style="background:var(--good)"></i> earned</span>{/if}
     <span><i style="background:var(--bad)"></i> spent</span>
   </div>
 </div>

@@ -19,6 +19,7 @@
   import UpdateLog from './lib/components/UpdateLog.svelte';
   import { hasSeenUpdate, markUpdateSeen } from './lib/changelog.js';
   import { urgentDebts } from './lib/debts.js';
+  import Goals from './lib/views/Goals.svelte';
   import Nav from './lib/components/Nav.svelte';
   import BgCanvas from './lib/components/BgCanvas.svelte';
   import Modal from './lib/components/Modal.svelte';
@@ -33,6 +34,7 @@
   let route = $state('');
   let modalOpen = $state(false);
   let modalEdit = $state(null);
+  let modalPreset = $state(null);
   let allowanceLater = $state(false);
   let showOnboard = $state(false);
 
@@ -99,7 +101,8 @@
     return h;
   }
 
-  function openAdd(expense = null) {
+  function openAdd(expense = null, preset = null) {
+    modalPreset = preset;
     modalEdit = expense;
     modalOpen = true;
   }
@@ -150,6 +153,8 @@
           <Budget />
         {:else if route === 'subscriptions'}
           <Subscriptions />
+        {:else if route === 'goals'}
+          <Goals />
         {:else if route === 'debts'}
           <Debts />
         {:else if route === 'insights'}
@@ -168,7 +173,7 @@
 {/if}
 
 {#if modalOpen}
-  <AddExpenseModal expense={modalEdit} onClose={() => (modalOpen = false)} />
+  <AddExpenseModal expense={modalEdit} preset={modalPreset} onClose={() => (modalOpen = false)} />
 {/if}
 
 {#if sync.needsPassword && sync.access === 'open'}

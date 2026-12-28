@@ -7,7 +7,7 @@
   import WalletPicker from './WalletPicker.svelte';
   import { addTransaction, updateTransaction } from '../store.svelte.js';
 
-  let { expense = null, onClose } = $props();
+  let { expense = null, preset = null, onClose } = $props();
 
   const isoToday = (ts) => {
     const d = ts ? new Date(ts) : new Date();
@@ -19,12 +19,12 @@
   // need to stay in sync with the prop later.
   const initial = untrack(() => ({
     type: expense?.type || 'expense',
-    amount: expense ? String(expense.amount) : '',
-    category: expense && expense.type === 'expense' ? expense.category : 'food',
-    wallet: expense ? expense.wallet || 'cash' : '',
+    amount: expense ? String(expense.amount) : preset ? String(preset.amount) : '',
+    category: expense && expense.type === 'expense' ? expense.category : preset?.category || 'food',
+    wallet: expense ? expense.wallet || 'cash' : preset?.wallet || '',
     toWallet: expense?.toWallet || '',
     date: isoToday(expense ? expense.date : Date.now()),
-    note: expense ? expense.note || '' : ''
+    note: expense ? expense.note || '' : preset?.note || ''
   }));
 
   let type = $state(initial.type);

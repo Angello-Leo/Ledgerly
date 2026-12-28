@@ -12,6 +12,7 @@
 
   let kind = $state('owe');
   let editing = $state(null); // the debt in the form
+  let lendWallet = $state('');
   let paying = $state(null);
   let payAmount = $state('');
   let payWallet = $state('');
@@ -22,11 +23,15 @@
   const open = $derived(list.filter((d) => remaining(d) > 0).sort((a, b) => a.due.localeCompare(b.due)));
   const done = $derived(list.filter((d) => remaining(d) <= 0));
   const total = $derived(open.reduce((s, d) => s + remaining(d), 0));
+  // Minus and red for what you owe, plus and green for what is owed to you.
+  const sign = $derived(kind === 'owe' ? '−' : '+');
+  const tone = $derived(kind === 'owe' ? 'var(--bad)' : 'var(--good)');
   const dateOf = (due) => formatDate(new Date(`${due}T12:00:00`));
 
   function startForm(debt) {
     error = '';
     editing = debt ? { ...debt, amount: String(debt.amount) } : { kind, name: '', amount: '', due: '', note: '' };
+    lendWallet = app.transactions.find((t) => t.id === debt?.txId)?.wallet || '';
   }
 
   function submitDebt(e) {
@@ -35,8 +40,9 @@
     if (!editing.name.trim()) error = 'Enter a name.';
     else if (!(amount > 0)) error = 'Enter an amount greater than zero.';
     else if (!editing.due) error = 'Pick a due date.';
+    else if (editing.kind === 'owed' && !editing.id && !lendWallet) error = 'Choose the wallet the money came from.';
     else {
-      saveDebt({ ...editing, name: editing.name.trim(), amount });
+      saveDebt({ ...editing, name: editing.name.trim(), amount }, lendWallet);
       kind = editing.kind;
       editing = null;
     }
@@ -62,7 +68,11 @@
   }
 
   function remove(debt) {
-    if (confirm(`Delete the debt with ${debt.name}? Payments already recorded stay in your transactions.`)) removeDebt(debt.id);
+    const note =
+      debt.txId && !(debt.paid > 0)
+        ? 'The money you lent goes back to your wallet.'
+        : 'Payments already recorded stay in your transactions.';
+    if (confirm(`Delete the debt with ${debt.name}? ${note}`)) removeDebt(debt.id);
   }
 </script>
 
@@ -83,7 +93,7 @@
 <div class="card card-pad">
   <div class="card-head">
     <div class="card-title">{kind === 'owe' ? 'Still to pay' : 'Still to collect'}</div>
-    <b class="mono">{fmt(total, code)}</b>
+    <b class="mono" style="color:{tone}">({sign}{fmt(total, code)})</b>
   </div>
   {#each open as d (d.id)}
     <div class="flex between wrap" style="gap:10px;padding:12px 0;border-top:1px solid var(--border)">
@@ -96,7 +106,7 @@
       </div>
       <div class="flex wrap" style="gap:8px">
         <div style="text-align:right">
-          <b class="mono">{fmt(remaining(d), code)}</b>
+          <b class="mono" style="color:{tone}">({sign}{fmt(remaining(d), code)})</b>
           {#if d.paid > 0}<div class="muted" style="font-size:11.5px">of {fmt(d.amount, code)}</div>{/if}
         </div>
         <button class="btn btn-sm" onclick={() => startPay(d)}>{kind === 'owe' ? 'Pay' : 'Received'}</button>
@@ -127,11 +137,13 @@
 {#if editing}
   <Modal title={editing.id ? 'Edit debt' : 'Add debt'} onClose={() => (editing = null)}>
     <form onsubmit={submitDebt} novalidate>
-      <div class="seg" style="width:100%;margin-bottom:14px">
-        {#each Object.entries(KINDS) as [id, label]}
-          <button type="button" class={editing.kind === id ? 'on' : ''} aria-pressed={editing.kind === id} onclick={() => (editing.kind = id)} style="flex:1">{label}</button>
-        {/each}
-      </div>
+      {#if !editing.id}
+        <div class="seg" style="width:100%;margin-bottom:14px">
+          {#each Object.entries(KINDS) as [id, label]}
+            <button type="button" class={editing.kind === id ? 'on' : ''} aria-pressed={editing.kind === id} onclick={() => (editing.kind = id)} style="flex:1">{label}</button>
+          {/each}
+        </div>
+      {/if}
       <div class="field">
         <label for="dn">{editing.kind === 'owe' ? 'Who do you owe?' : 'Who owes you?'}</label>
         <input id="dn" class="input" type="text" maxlength="40" bind:value={editing.name} />
@@ -140,6 +152,11 @@
         <label for="da">Amount</label>
         <input id="da" class="input" type="number" min="0" step="0.01" placeholder="0.00" bind:value={editing.amount} />
       </div>
+      {#if editing.kind === 'owed' && (!editing.id || editing.txId)}
+        <WalletPicker bind:value={lendWallet} label="Which wallet did the money come from?" />
+      {:else if editing.kind === 'owe'}
+        <p class="muted" style="font-size:12.5px;margin:0 0 14px">Borrowing does not change your wallets.</p>
+      {/if}
       <div class="field">
         <label for="dd">Due date</label>
         <input id="dd" class="input" type="date" bind:value={editing.due} />

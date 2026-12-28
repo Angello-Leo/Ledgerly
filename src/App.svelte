@@ -20,6 +20,7 @@
   import { hasSeenUpdate, markUpdateSeen } from './lib/changelog.js';
   import { urgentDebts } from './lib/debts.js';
   import Goals from './lib/views/Goals.svelte';
+  import Footer from './lib/components/Footer.svelte';
   import Nav from './lib/components/Nav.svelte';
   import BgCanvas from './lib/components/BgCanvas.svelte';
   import Modal from './lib/components/Modal.svelte';
@@ -165,6 +166,7 @@
           <Dashboard onAdd={openAdd} />
         {/if}
       {/key}
+      <Footer />
     </main>
   </div>
   {#if sync.enabled}

@@ -199,7 +199,7 @@
           <div class="muted">Projected savings in one year</div>
           <b class="mono">{fmt(projection.amount, code)}</b>
           <div class="muted">
-            {projection.spending === null ? '20% of your income, until you have 30 days of records' : `Income minus your usual spending of ${fmt(projection.spending, code)} a year`}
+            {projection.spending === null ? 'A starting suggestion: 20% of your income' : 'Based on your income and recent spending'}
           </div>
         </div>
         <div class="field">

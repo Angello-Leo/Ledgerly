@@ -59,16 +59,18 @@ export function projectGoal({ allowance, extra = 0, every }, txs, now = Date.now
   const periods = PER_YEAR[every];
   const income = (allowance + extra) * periods;
   const past = txs.filter((t) => t.type === 'expense' && t.category !== 'debt' && t.date <= now && t.date > now - 90 * DAY);
-  // How long you have been recording. Under 30 days is too little to judge your spending.
+  // How long you have been recording. Under 90 days is too little to judge a year of spending.
   const first = txs.reduce((min, t) => Math.min(min, t.date), now);
   const days = Math.min(90, Math.ceil((now - first) / DAY));
-  const spending = days >= 30 ? (past.reduce((s, t) => s + t.amount, 0) / days) * 365 : null;
+  const spending = days >= 90 ? (past.reduce((s, t) => s + t.amount, 0) / days) * 365 : null;
   const amount = Math.max(0, Math.floor(spending === null ? income * 0.2 : income - spending));
-  return { income, spending, amount, periods };
+  // Until then 20% is only a suggestion, so any goal within your income is allowed.
+  const max = spending === null ? Math.floor(income) : amount;
+  return { income, spending, amount, max, periods };
 }
 
 // How much more allowance or other income per week or month a bigger goal needs.
-export const shortfall = (goal, projection) => Math.max(0, Math.ceil((goal - projection.amount) / projection.periods));
+export const shortfall = (goal, projection) => Math.max(0, Math.ceil((goal - projection.max) / projection.periods));
 
 export const LEVELS = [
   { at: 0, icon: '🌰', name: 'Seed' },

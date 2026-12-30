@@ -1,5 +1,5 @@
 // Goals opens to everyone at midnight on January 1, 2027, Philippine time.
-export const GOALS_OPEN = Date.parse('2026-01-01T00:00:00+08:00');
+export const GOALS_OPEN = Date.parse('2027-01-01T00:00:00+08:00');
 
 export const launch = $state({ now: Date.now() });
 export const goalsOpen = () => launch.now >= GOALS_OPEN;

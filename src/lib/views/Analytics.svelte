@@ -13,6 +13,9 @@
   import { VIEWS, sumRange } from '../period.js';
   import { history } from '../history.js';
   import { cat } from '../categories.js';
+  import WalletFilter from '../components/WalletFilter.svelte';
+  import { allWallets } from '../wallets.js';
+  import { walletTotals, inWallet } from '../walletStats.js';
 
   let { onAdd } = $props();
 
@@ -33,6 +36,7 @@
   );
 
   let flow = $state('all');
+  let walletId = $state('all');
   const shownItems = $derived(
     dayItems.filter((t) => (flow === 'all' ? true : flow === 'in' ? t.type === 'income' : t.type === 'expense'))
   );
@@ -41,7 +45,12 @@
     picked = day;
     calendarOpen = false;
   }
-  const data = $derived(history(app.transactions, view, undefined, anchor));
+  const COLORS = ['#22c55e', '#3b82f6', '#f97316', '#a855f7', '#ec4899', '#14b8a6', '#eab308', '#64748b'];
+  const data = $derived(
+    history(app.transactions, view, undefined, anchor).map((d) =>
+      walletId === 'all' ? d : { ...d, ...walletTotals(app.transactions, walletId, d.range) }
+    )
+  );
   const current = $derived(data[data.length - 1]);
   const title = $derived(
     view === 'weekly'
@@ -62,12 +71,26 @@
     const byCat = {};
     for (const t of app.transactions) {
       if (t.type !== 'expense' || t.date < current.range.start || t.date > current.range.end) continue;
+      if (walletId !== 'all' && !inWallet(t, walletId)) continue;
       byCat[t.category] = (byCat[t.category] || 0) + t.amount;
     }
     return Object.entries(byCat)
       .map(([id, value]) => ({ ...cat(id), value, pct: current.spent ? value / current.spent : 0 }))
       .sort((a, b) => b.value - a.value);
   });
+
+  const perWallet = $derived(
+    allWallets().map((w, i) => ({ ...w, color: COLORS[i % COLORS.length], ...walletTotals(app.transactions, w.id, current.range) }))
+  );
+  const pies = $derived(
+    [
+      { title: 'Spending by wallet', none: 'No spending', key: 'spent' },
+      { title: 'Savings by wallet', none: 'No wallet grew', key: 'saved' }
+    ].map((p) => {
+      const rows = perWallet.map((w) => ({ id: w.id, label: w.label, color: w.color, value: Math.max(0, w[p.key]) })).filter((r) => r.value > 0);
+      return { ...p, rows, total: rows.reduce((s, r) => s + r.value, 0) };
+    })
+  );
 </script>
 
 <div class="topbar">
@@ -128,9 +151,36 @@
     </div>
   {/if}
 
+  <WalletFilter bind:value={walletId} />
+
   <div class="card card-pad">
     <div class="card-head"><div class="card-title">Spent and saved</div><div class="card-sub">{picked ? `${data.length} ${noun}s up to the day you chose` : `last ${data.length} ${noun}s`}</div></div>
     <SavingsChart {data} {code} />
+  </div>
+
+  <div class="grid cols-2 mt">
+  {#each pies as p (p.key)}
+    <div class="card card-pad">
+      <div class="card-head"><div class="card-title">{p.title}</div><div class="card-sub">{title}</div></div>
+      {#if p.rows.length}
+        <div class="flex wrap" style="gap:22px;justify-content:center">
+          <Donut segments={p.rows} size={150} thickness={75} />
+          <div class="legend" style="flex:1;min-width:190px">
+            {#each p.rows as r (r.id)}
+              <div class="legend-item" style="width:100%;{walletId === r.id ? 'font-weight:800' : ''}">
+                <span class="dot" style="background:{r.color}"></span>
+                <span style="flex:1">{r.label}</span>
+                <b class="mono">{fmt(r.value, code)}</b>
+                <span class="muted">{pct(r.value / p.total)}</span>
+              </div>
+            {/each}
+          </div>
+        </div>
+      {:else}
+        <div class="muted" style="font-size:13.5px">{p.none} in this {noun}.</div>
+      {/if}
+    </div>
+  {/each}
   </div>
 
   <div class="grid cols-2 mt">

@@ -1,7 +1,7 @@
 <!-- © 2026 Leo Angello P. Visto. All rights reserved. Proprietary software — unauthorized copying, reproduction, or distribution is prohibited. -->
 <script>
   import { app, updateSettings } from '../store.svelte.js';
-  import { chargeDueSubscriptions, nextPayment, isoDate, FREQUENCIES } from '../subscriptions.js';
+  import { chargeDueSubscriptions, nextPayment, isoDate, FREQUENCIES, UNITS, frequencyLabel, monthlyAmount } from '../subscriptions.js';
   import Icon from '../components/Icon.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt } from '../format.js';
@@ -11,12 +11,14 @@
 
   const code = $derived(app.settings.currency || 'PHP');
   const subs = $derived(app.settings.subscriptions || []);
-  const perMonth = { weekly: 52 / 12, monthly: 1, yearly: 1 / 12 };
-  const monthlyCost = $derived(subs.filter((s) => s.active).reduce((t, s) => t + s.amount * perMonth[s.frequency], 0));
+  const monthlyCost = $derived(subs.filter((s) => s.active).reduce((t, s) => t + monthlyAmount(s), 0));
 
   let name = $state('');
   let price = $state('');
   let frequency = $state('monthly');
+  let custom = $state(false);
+  let unit = $state('month');
+  let interval = $state(1);
   let start = $state(isoDate());
   let error = $state('');
   let wallet = $state('');
@@ -28,8 +30,13 @@
       error = 'Enter a name, a price above zero, a date and a wallet.';
       return;
     }
+    if (custom && !(Number.isInteger(interval) && interval >= 1 && interval <= 999)) {
+      error = 'Enter a whole number from 1 to 999 for your custom frequency.';
+      return;
+    }
     error = '';
-    const sub = { id: Date.now().toString(36), name: name.trim(), amount, wallet, frequency, start, last: '', active: true };
+    const schedule = custom ? { frequency: 'custom', unit, interval } : { frequency };
+    const sub = { id: Date.now().toString(36), name: name.trim(), amount, wallet, ...schedule, start, last: '', active: true };
     await updateSettings({ subscriptions: [...subs, sub] });
     name = '';
     price = '';
@@ -77,11 +84,24 @@
   <div class="row">
     <div class="field">
       <label for="sf">How often do you pay?</label>
-      <select id="sf" class="select" bind:value={frequency}>
+      <select id="sf" class="select" bind:value={frequency} disabled={custom}>
         {#each Object.entries(FREQUENCIES) as [value, label]}
           <option {value}>{label}</option>
         {/each}
       </select>
+      <button type="button" class="btn btn-fq" style="margin-top:8px" aria-pressed={custom} onclick={() => (custom = !custom)}>
+        {custom ? 'Use a preset instead' : 'Custom frequency'}
+      </button>
+      {#if custom}
+        <label for="su" style="margin-top:10px">Day, week, month, or year?</label>
+        <select id="su" class="select" bind:value={unit}>
+          {#each Object.entries(UNITS) as [value, label]}
+            <option {value}>{label}</option>
+          {/each}
+        </select>
+        <label for="si" style="margin-top:10px">Every how many {unit}s?</label>
+        <input id="si" class="input" type="number" inputmode="numeric" min="1" max="999" step="1" bind:value={interval} />
+      {/if}
     </div>
     <div class="field">
       <label for="sd">First payment date</label>
@@ -102,7 +122,7 @@
       <div class="tx-icon" style="background:var(--brand-soft);color:var(--brand-strong)"><Icon name="repeat" size={15} /></div>
       <div class="tx-main">
         <div class="tx-title">{s.name}</div>
-        <div class="tx-meta">{FREQUENCIES[s.frequency]} · {walletName(s.wallet)} · {s.active ? 'next ' + formatDate(nextPayment(s)) : 'paused'}</div>
+        <div class="tx-meta">{frequencyLabel(s)} · {walletName(s.wallet)} · {s.active ? 'next ' + formatDate(nextPayment(s)) : 'paused'}</div>
       </div>
       <div class="tx-amt">{fmt(s.amount, code)}</div>
       <button class="btn btn-sm" onclick={() => toggle(s)}>{s.active ? 'Pause' : 'Resume'}</button>

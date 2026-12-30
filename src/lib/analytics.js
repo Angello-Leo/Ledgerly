@@ -88,8 +88,11 @@ export function topMerchants(txs, key, n = 5) {
     .slice(0, n);
 }
 
+// Subscriptions are handled on their own page, so they have no budget limit.
+export const isBudgeted = (budgets, id) => id !== 'subscriptions' && budgets[id] > 0;
+
 export function budgetProgress(txs, budgets, range) {
-  return allCategories().map((c) => {
+  return allCategories().filter((c) => c.id !== 'subscriptions').map((c) => {
     const spent = txs
       .filter((t) => isExpense(t) && t.date >= range.start && t.date <= range.end && t.category === c.id)
       .reduce((s, t) => s + t.amount, 0);
@@ -106,5 +109,5 @@ export function budgetProgress(txs, budgets, range) {
 }
 
 export function totalBudget(budgets) {
-  return Object.values(budgets).reduce((s, v) => s + (v || 0), 0);
+  return Object.entries(budgets).reduce((s, [id, v]) => s + (id === 'subscriptions' ? 0 : v || 0), 0);
 }

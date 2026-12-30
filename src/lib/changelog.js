@@ -2,6 +2,22 @@
 // Each person sees the newest entry once, the first time they open Ledgerly after it.
 export const CHANGELOG = [
   {
+    version: '1.3.0',
+    date: 'December 30, 2026',
+    changes: [
+      'See one wallet at a time on Analytics and Expenses, plus pie charts by wallet.',
+      'Make and remove your own "Add again" buttons.',
+      'A new Goals section with a check-in buddy arrives on January 1.',
+      'Add automatic interest to overdue money you lent.',
+      'Choose which wallet pays a debt, and see debts on each wallet card.',
+      'Deleting a debt transaction now updates the Debts page too.',
+      'Budget no longer lists Subscriptions or "My own categories".',
+      'Custom frequency for subscriptions are now added',
+      'Goals will now follow your allowance',
+      'A familiar character will return ...'
+    ]
+  },
+  {
     version: '1.2.0',
     date: 'December 28, 2026',
     changes: [

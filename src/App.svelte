@@ -19,8 +19,11 @@
   import DebtAlert from './lib/components/DebtAlert.svelte';
   import UpdateLog from './lib/components/UpdateLog.svelte';
   import { hasSeenUpdate, markUpdateSeen } from './lib/changelog.js';
-  import { urgentDebts } from './lib/debts.js';
+  import { urgentDebts, applyInterest, unseenInterest } from './lib/debts.js';
+  import InterestAlert from './lib/components/InterestAlert.svelte';
   import Goals from './lib/views/Goals.svelte';
+  import GoalsSoon from './lib/views/GoalsSoon.svelte';
+  import { goalsOpen } from './lib/launch.svelte.js';
   import Footer from './lib/components/Footer.svelte';
   import Nav from './lib/components/Nav.svelte';
   import BgCanvas from './lib/components/BgCanvas.svelte';
@@ -85,15 +88,21 @@
     untrack(() => (debtAlert = urgentDebts()));
   });
 
+  const interestNews = $derived(canAsk() && app.settings.onboarded ? unseenInterest() : []);
+
   // Deduct due subscriptions once the data is loaded (and synced, or known to be offline).
   const canCharge = $derived(sync.access === 'open' && app.ready && checkedOnline);
   $effect(() => {
     if (!canCharge) return;
-    untrack(() => chargeDueSubscriptions());
+    untrack(() => {
+      chargeDueSubscriptions();
+      applyInterest();
+    });
     // Check again every minute, in case the app stays open past midnight.
     const timer = setInterval(() => {
       now = new Date();
       chargeDueSubscriptions();
+      applyInterest();
     }, 60_000);
     return () => clearInterval(timer);
   });
@@ -156,7 +165,11 @@
         {:else if route === 'subscriptions'}
           <Subscriptions />
         {:else if route === 'goals'}
-          <Goals />
+          {#if goalsOpen()}
+            <Goals />
+          {:else}
+            <GoalsSoon />
+          {/if}
         {:else if route === 'debts'}
           <Debts />
         {:else if route === 'insights'}
@@ -182,9 +195,11 @@
 {#if sync.needsPassword && sync.access === 'open'}
   <SetPassword />
 {:else if !modalOpen && !showOnboard}
-  <!-- One popup at a time: what's new, then debts, then allowance. -->
+  <!-- One popup at a time: what's new, then interest, debts and allowance. -->
   {#if showUpdate}
     <UpdateLog onClose={closeUpdate} />
+  {:else if interestNews.length}
+    <InterestAlert debts={interestNews} />
   {:else if debtAlert.length}
     <DebtAlert debts={debtAlert} onClose={() => (debtAlert = [])} />
   {:else if askAllowance && !allowanceLater}

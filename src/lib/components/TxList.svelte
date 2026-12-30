@@ -4,7 +4,7 @@
   import { cat } from '../categories.js';
   import { walletName } from '../wallets.js';
   import { shortDate } from '../date.js';
-  import { deleteTransaction } from '../store.svelte.js';
+  import { deleteEntry, isPayment } from '../debts.js';
 
   let { items = [], code = 'PHP', onEdit } = $props();
 
@@ -34,12 +34,12 @@
       </div>
       <div class="tx-amt" style={t.type === 'income' ? 'color:var(--good)' : ''}>{v.sign}{fmt(t.amount, code)}</div>
       <!-- Lent money is changed from the Debts page. -->
-      {#if t.wallet !== 'lent' && t.toWallet !== 'lent'}
+      {#if t.wallet !== 'lent' && t.toWallet !== 'lent' && !isPayment(t)}
         <button class="tx-del" title="Edit" onclick={() => onEdit?.(t)} aria-label="Edit">
           <Icon name="edit" size={15} />
         </button>
       {/if}
-      <button class="tx-del" title="Delete" onclick={() => deleteTransaction(t.id)} aria-label="Delete">
+      <button class="tx-del" title="Delete" onclick={() => deleteEntry(t)} aria-label="Delete">
         <Icon name="trash" size={15} />
       </button>
     </div>

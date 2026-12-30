@@ -5,9 +5,10 @@
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt, pct } from '../format.js';
   import { PERIODS, periodOf, periodRange, sumRange } from '../period.js';
-  import { totalBudget } from '../analytics.js';
-  import { totalOf } from '../debts.js';
+  import { totalBudget, isBudgeted } from '../analytics.js';
+  import { debtsByWallet } from '../debts.js';
   import { goalProgress } from '../goals.js';
+  import { goalsOpen } from '../launch.svelte.js';
   import AddFundsModal from '../components/AddFundsModal.svelte';
   import Modal from '../components/Modal.svelte';
   import WalletSettings from '../components/WalletSettings.svelte';
@@ -26,7 +27,7 @@
   // The budget only counts categories that have a limit, the same as the Budget page.
   const budget = $derived(totalBudget(app.budgets));
   const budgetSpent = $derived(
-    sumRange(app.transactions.filter((t) => app.budgets[t.category] > 0), range)
+    sumRange(app.transactions.filter((t) => isBudgeted(app.budgets, t.category)), range)
   );
   const left = $derived(budget - budgetSpent);
   const used = $derived(budget > 0 ? budgetSpent / budget : 0);
@@ -43,8 +44,7 @@
   let addFunds = $state(false);
   const wallets = $derived(allWallets().map((w) => ({ ...w, balance: balanceOf(w.id) })));
   const total = $derived(wallets.reduce((s, w) => s + w.balance, 0));
-  const iOwe = $derived(totalOf('owe'));
-  const owedToMe = $derived(totalOf('owed'));
+  const marks = $derived(debtsByWallet(wallets.map((w) => w.id)));
   const goal = $derived(app.settings.goal ? goalProgress(app.settings.goal, app.transactions) : null);
   const goalNoun = $derived(app.settings.goal?.every === 'weekly' ? 'week' : 'month');
   const recent = $derived(
@@ -72,7 +72,7 @@
   </div>
 </div>
 
-{#if goal}
+{#if goal && goalsOpen()}
   <a href="#/goals" class="card card-pad flex between wrap" style="gap:8px;margin-bottom:16px;color:var(--text)">
     <b>Savings streak: {goal.streak} {goalNoun}{goal.streak === 1 ? '' : 's'}</b>
     <span class="muted">Goal {Math.round(goal.share * 100)}% saved</span>
@@ -81,17 +81,7 @@
 
 <div class="card card-pad stat">
   <div class="label">Total money</div>
-  <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px">
-    <div class="value" style="font-size:38px;color:{total < 0 ? 'var(--bad)' : 'var(--text)'}">{fmt(total, code)}</div>
-    <span style="display:inline-flex;gap:10px">
-    {#if iOwe > 0}
-      <a href="#/debts" style="color:var(--bad);font-weight:700;font-size:16px;white-space:nowrap" aria-label="You owe {fmt(iOwe, code)}">(−{fmt(iOwe, code)})</a>
-    {/if}
-    {#if owedToMe > 0}
-      <a href="#/debts" style="color:var(--good);font-weight:700;font-size:16px;white-space:nowrap" aria-label="Owed to you {fmt(owedToMe, code)}">(+{fmt(owedToMe, code)})</a>
-    {/if}
-    </span>
-  </div>
+  <div class="value" style="font-size:38px;color:{total < 0 ? 'var(--bad)' : 'var(--text)'}">{fmt(total, code)}</div>
   <div class="hr"></div>
   {#if budget > 0}
     <div class="flex between wrap">
@@ -133,6 +123,8 @@
       >
         <span class="muted" style="font-size:12px">{w.label}</span>
         <span style="font-size:18px">{fmt(w.balance, code)}</span>
+        {#if marks[w.id]?.owe}<span class="debt-mark" style="color:var(--bad)">−{fmt(marks[w.id].owe, code)} to pay</span>{/if}
+        {#if marks[w.id]?.owed}<span class="debt-mark" style="color:var(--good)">+{fmt(marks[w.id].owed, code)} to collect</span>{/if}
       </button>
     {/each}
   </div>

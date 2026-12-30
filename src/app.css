@@ -380,6 +380,19 @@ button {
   font-size: 12.5px;
   border-radius: var(--radius-xs);
 }
+.btn-fq{
+   display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    width: 100%; 
+    
+    margin-top: 8px;
+    background: var(--surface);
+    border: 1px solid var(--brand-strong);
+    color: var(--brand-strong);
+    transition: all 0.15s ease;
+}
 .btn-icon {
   width: 38px;
   height: 38px;
@@ -1125,3 +1138,63 @@ button {
     padding: 6px 3px;
   }
 }
+
+/* Wallet chips, quick buttons and the goal game */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0; margin-bottom: 14px; scrollbar-width: none; }
+.chips > * { flex: none; }
+.chip-on { border-color: var(--brand); background: var(--brand-soft); }
+.quick-card { margin-bottom: 14px; }
+.quick-card .quick-row { margin-bottom: 6px; }
+.suggested { border-style: dashed; }
+.projection { text-align: center; padding: 12px; margin-bottom: 14px; border-radius: 12px; background: var(--brand-soft); font-size: 12.5px; }
+.projection b { display: block; font-size: 24px; }
+.unreachable { padding: 12px; margin-bottom: 14px; border-radius: 12px; border: 1px solid var(--warn); font-size: 13px; }
+.unreachable .btn { display: flex; margin-top: 8px; }
+.game { position: relative; overflow: hidden; text-align: center; }
+.plant { font-size: 64px; line-height: 1.2; animation: sway 3s ease-in-out infinite; }
+.badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.badge-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border: 1px solid var(--border); border-radius: 12px; opacity: 0.5; }
+.badge-tile.got { opacity: 1; border-color: var(--good); }
+.badge-tile span { font-size: 24px; }
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti span { position: absolute; top: -24px; animation: fall 1.8s ease-in forwards; }
+@keyframes sway { 50% { transform: rotate(4deg) scale(1.05); } }
+@keyframes fall { to { transform: translateY(340px) rotate(360deg); opacity: 0; } }
+@media (max-width: 560px) {
+  /* 16px text stops phones from zooming in when a field is tapped */
+  .input, .select { font-size: 16px; }
+  .chips .btn, .quick-row .btn, .tx-del { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plant { animation: none; }
+  .confetti { display: none; }
+}
+
+/* Check-in avatar */
+.checkin { text-align: center; }
+.speech { position: relative; margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--brand-soft); text-align: left; font-size: 14px; overflow-wrap: anywhere; }
+.speech::before { content: ''; position: absolute; top: -8px; left: calc(50% - 8px); border: 8px solid transparent; border-top: 0; border-bottom-color: var(--brand-soft); }
+.speech p { margin: 0 0 6px; }
+.speech p:last-child { margin-bottom: 0; }
+.speech .btn { display: flex; width: 100%; justify-content: center; margin-top: 10px; }
+.alert-dot { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: auto; border-radius: 50%; background: var(--bad); color: #fff; font-size: 11px; font-weight: 800; }
+.bottom-nav .more-tab { position: relative; }
+.alert-dot.corner { position: absolute; top: 2px; right: 16%; }
+
+/* The buddy's game-style dialogue box */
+.speech.talk { display: block; width: 100%; border: 3px solid var(--brand); border-radius: 6px; box-shadow: 4px 4px 0 var(--brand); color: var(--text); font-family: 'Buddy', monospace; font-size: 21px; line-height: 1.2; text-align: left; }
+.speech.talk::before { display: none; }
+.speech.talk.happy { border-color: var(--good); box-shadow: 4px 4px 0 var(--good); }
+.speech.talk.worried { border-color: var(--warn); box-shadow: 4px 4px 0 var(--warn); }
+.speech.talk .btn { font-family: 'Buddy', monospace; font-size: 20px; }
+.talk-line { display: block; margin-bottom: 10px; }
+.talk .money { color: var(--brand-strong); }
+.talk.happy .money { color: var(--good); }
+.talk.worried .money { color: var(--warn); }
+.unsaid { visibility: hidden; }
+.talk-end { display: block; text-align: right; font-size: 14px; animation: nudge 1s steps(2) infinite; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@keyframes nudge { 50% { transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .talk-end { animation: none; } }
+
+.debt-mark { font-size: 12px; font-weight: 700; }

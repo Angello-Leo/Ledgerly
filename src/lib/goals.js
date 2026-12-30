@@ -50,3 +50,37 @@ export function goalProgress(goal, txs, now = new Date()) {
     finished: now > end
   };
 }
+
+// ---- What a year of your allowance can realistically save ----
+const PER_YEAR = { weekly: 52, monthly: 12 };
+
+// Based only on what you get. The suggestion is 20%; any goal within your income is allowed.
+export function projectGoal({ allowance, extra = 0, every }) {
+  const periods = PER_YEAR[every];
+  const income = (allowance + extra) * periods;
+  const amount = Math.floor(income * 0.2);
+  return { income, amount, max: Math.floor(income), periods };
+}
+
+// How much more allowance or other income per week or month a bigger goal needs.
+export const shortfall = (goal, projection) => Math.max(0, Math.ceil((goal - projection.max) / projection.periods));
+
+export const LEVELS = [
+  { at: 0, icon: '🌰', name: 'Seed' },
+  { at: 0.1, icon: '🌱', name: 'Sprout' },
+  { at: 0.25, icon: '🌿', name: 'Sapling' },
+  { at: 0.5, icon: '🌳', name: 'Tree' },
+  { at: 0.75, icon: '🌸', name: 'Blooming tree' },
+  { at: 1, icon: '🏆', name: 'Money tree' }
+];
+
+export function badges(p) {
+  return [
+    { icon: '🪙', name: 'First save', got: p.saved > 0 },
+    { icon: '🔥', name: '3 in a row', got: p.best >= 3 },
+    { icon: '⚡', name: '8 in a row', got: p.best >= 8 },
+    { icon: '🥉', name: 'Quarter way', got: p.share >= 0.25 },
+    { icon: '🥈', name: 'Halfway', got: p.share >= 0.5 },
+    { icon: '🥇', name: 'Goal reached', got: p.share >= 1 }
+  ];
+}

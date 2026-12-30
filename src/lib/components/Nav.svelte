@@ -3,6 +3,7 @@
   import { toggleTheme, theme } from '../theme.svelte.js';
   import { app } from '../store.svelte.js';
 
+  import { hasUnread } from '../checkinState.js';
   import logo from '../../assets/logo.png';
 
   let { route = '', onNavigate } = $props();
@@ -27,6 +28,7 @@
   const extra = items.slice(4);
   let moreOpen = $state(false);
   const inMore = $derived(extra.some((it) => it.id === route));
+  const unread = $derived(hasUnread());
 
   function go(e, id) {
     e.preventDefault();
@@ -54,6 +56,7 @@
         >
           <Icon name={it.icon} size={18} />
           {it.label}
+          {#if it.id === 'goals' && unread}<span class="alert-dot" aria-label="New check-in">!</span>{/if}
         </a>
       {/if}
     {/each}
@@ -84,6 +87,7 @@
       <a href="#/{it.id}" class={{ active: route === it.id }} onclick={(e) => go(e, it.id)}>
         <Icon name={it.icon} size={20} />
         <span>{it.label}</span>
+        {#if it.id === 'goals' && unread}<span class="alert-dot" aria-label="New check-in">!</span>{/if}
       </a>
     {/each}
     <button type="button" onclick={toggleTheme}>
@@ -109,5 +113,6 @@
   >
     <Icon name="more" size={22} />
     <span>More</span>
+    {#if unread}<span class="alert-dot corner" aria-label="New check-in in Goals">!</span>{/if}
   </button>
 </nav>

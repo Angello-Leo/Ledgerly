@@ -10,7 +10,9 @@ All notable changes to Ledgerly are listed here. Newest version first.
 - Yearly goal projected from allowance, with a warning when a goal is out of reach.
 - Goal levels, badges and celebrations.
 - Goals shows a countdown until January 1, 2027 (Philippine time), then opens by itself.
+- Weekly or monthly check-in from an animated character, with a "!" until it is read.
 - Automatic interest on overdue money you lent, with an alert for each charge.
+- A Familiar Character...
 
 ### Changed
 - Deleting a lending or repayment transaction updates the matching debt.

@@ -24,6 +24,7 @@ const DEFAULT_SETTINGS = {
   shortcuts: [],
   hiddenQuick: [],
   extraIncome: 0,
+  checkinSeen: [],
   onboarded: false
 };
 

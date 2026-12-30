@@ -7,10 +7,11 @@ export const CHANGELOG = [
     changes: [
       'See one wallet at a time on Analytics and Expenses, plus pie charts by wallet.',
       'Make and remove your own "Add again" buttons.',
-      'A new Goals section arrives on January 1.',
+      'A new Goals section with a check-in buddy arrives on January 1.',
       'Add automatic interest to overdue money you lent.',
       'Deleting a debt transaction now updates the Debts page too.',
-      'Budget no longer lists Subscriptions or "My own categories".'
+      'Budget no longer lists Subscriptions or "My own categories".',
+      'A Familiar Character will return...'
     ]
   },
   {

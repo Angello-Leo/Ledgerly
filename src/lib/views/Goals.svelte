@@ -4,6 +4,7 @@
   import Modal from '../components/Modal.svelte';
   import WalletPicker from '../components/WalletPicker.svelte';
   import { goalProgress, targetFor, dayKey, projectGoal, shortfall } from '../goals.js';
+  import CheckIn from '../components/CheckIn.svelte';
   import GoalGame from '../components/GoalGame.svelte';
   import { allWallets, balanceOf } from '../wallets.js';
   import { PERIODS } from '../period.js';
@@ -111,7 +112,9 @@
   </div>
 </div>
 
-<div class="card card-pad">
+<CheckIn />
+
+<div class="card card-pad mt">
   <div class="card-head">
     <div class="card-title">One-year savings goal</div>
     {#if goal}<button class="btn btn-sm" onclick={editGoal}>Edit</button>{/if}

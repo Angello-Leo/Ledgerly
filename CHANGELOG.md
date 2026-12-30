@@ -12,11 +12,14 @@ All notable changes to Ledgerly are listed here. Newest version first.
 - Goals shows a countdown until January 1, 2027 (Philippine time), then opens by itself.
 - Weekly or monthly check-in from an animated character, with a "!" until it is read.
 - Automatic interest on overdue money you lent, with an alert for each charge.
-- A Familiar Character...
+- A wallet for money you owe; debt amounts now show on the wallet cards, not beside the total.
+- Custom frequency for subscriptions
+- A familiar character will return ...
 
 ### Changed
 - Deleting a lending or repayment transaction updates the matching debt.
 - Budget no longer lists Subscriptions or "My own categories".
+- Goals now follows allowance
 
 ## [1.2.0] - 2026-12-28
 

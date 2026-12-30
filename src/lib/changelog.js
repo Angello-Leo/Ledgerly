@@ -9,9 +9,12 @@ export const CHANGELOG = [
       'Make and remove your own "Add again" buttons.',
       'A new Goals section with a check-in buddy arrives on January 1.',
       'Add automatic interest to overdue money you lent.',
+      'Choose which wallet pays a debt, and see debts on each wallet card.',
       'Deleting a debt transaction now updates the Debts page too.',
       'Budget no longer lists Subscriptions or "My own categories".',
-      'A Familiar Character will return...'
+      'Custom frequency for subscriptions are now added',
+      'Goals will now follow your allowance',
+      'A familiar character will return ...'
     ]
   },
   {

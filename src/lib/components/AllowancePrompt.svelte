@@ -3,10 +3,10 @@
   import { untrack } from 'svelte';
   import Modal from './Modal.svelte';
   import WalletPicker from './WalletPicker.svelte';
-  import { app, updateSettings, receiveAllowance } from '../store.svelte.js';
+  import { app, updateSettings, receiveAllowance, setAllowanceEvery } from '../store.svelte.js';
   import { allWallets } from '../wallets.js';
   import { fmt } from '../format.js';
-  import { PERIODS, allowanceKey } from '../period.js';
+  import { PERIODS, allowanceKey, convertAmount } from '../period.js';
 
   let { onLater } = $props();
   const code = $derived(app.settings.currency || 'PHP');
@@ -21,12 +21,15 @@
   let error = $state('');
 
   const noun = $derived(PERIODS[every].noun);
+  const savedEvery = $derived(app.settings.allowanceEvery || 'monthly');
+  const expected = $derived(convertAmount(app.settings.monthlyIncome, savedEvery, every));
 
   function add() {
-    const value = changing ? parseFloat(amount) : app.settings.monthlyIncome;
+    const value = changing ? parseFloat(amount) : expected;
     if (!(value > 0)) error = 'Enter an amount greater than zero.';
     else if (!wallet) error = 'Choose a wallet.';
     else {
+      setAllowanceEvery(every);
       receiveAllowance(allowanceKey(every), value, wallet, every);
       if (mute) updateSettings({ allowanceMuted: true });
     }
@@ -34,7 +37,8 @@
 
   function none() {
     const key = allowanceKey(every);
-    updateSettings({ allowanceEvery: every, allowanceConfirmed: key, allowanceNone: key, allowanceMuted: mute });
+    setAllowanceEvery(every);
+    updateSettings({ allowanceConfirmed: key, allowanceNone: key, allowanceMuted: mute });
   }
 
   function close() {
@@ -58,7 +62,12 @@
     </div>
   {:else}
     <div class="flex between wrap" style="margin-bottom:14px">
-      <span>Add <b>{fmt(app.settings.monthlyIncome, code)}</b> for this {noun}?</span>
+      <span>
+        Add <b>{fmt(expected, code)}</b> for this {noun}?
+        {#if every !== savedEvery}
+          <small class="muted">Converted from {fmt(app.settings.monthlyIncome, code)} every {PERIODS[savedEvery].noun}.</small>
+        {/if}
+      </span>
       <button class="btn btn-sm" onclick={() => (changing = true)}>No, change it</button>
     </div>
   {/if}

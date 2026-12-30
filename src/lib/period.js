@@ -8,6 +8,10 @@ export const PERIODS = {
 // Analytics and Insights can also look at a whole year (budgets stay weekly or monthly).
 export const VIEWS = { ...PERIODS, yearly: { label: 'Yearly', noun: 'year' } };
 
+// Turns a weekly amount into a monthly one, or the other way around (whole numbers).
+export const convertAmount = (amount, from, to) =>
+  from === to ? amount || 0 : Math.round(((amount || 0) * PERIODS[from].perMonth) / PERIODS[to].perMonth);
+
 export const periodOf = (settings) => PERIODS[settings.budgetPeriod] || PERIODS.monthly;
 
 export function periodRange(period, now = new Date()) {

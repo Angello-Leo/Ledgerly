@@ -1,6 +1,6 @@
 <script>
   import SafeToSpend from '../components/SafeToSpend.svelte';
-  import { app, setBudget, setPeriod, updateSettings } from '../store.svelte.js';
+  import { app, setBudget, setPeriod, setAllowanceEvery, updateSettings } from '../store.svelte.js';
   import Icon from '../components/Icon.svelte';
   import WalletPicker from '../components/WalletPicker.svelte';
   import { fmt, pct } from '../format.js';
@@ -52,7 +52,7 @@
 <div class="card card-pad" style="margin-bottom:16px">
   <div class="field" style="margin-bottom:0">
     <label for="every">How often do you get your allowance?</label>
-    <select id="every" class="select" value={app.settings.allowanceEvery} onchange={(e) => updateSettings({ allowanceEvery: e.target.value })}>
+    <select id="every" class="select" value={app.settings.allowanceEvery} onchange={(e) => setAllowanceEvery(e.target.value)}>
       {#each Object.entries(PERIODS) as [id, p]}<option value={id}>{p.label}</option>{/each}
     </select>
     <label for="allow" style="margin-top:8px">Amount</label>

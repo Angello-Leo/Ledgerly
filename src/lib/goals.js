@@ -52,21 +52,14 @@ export function goalProgress(goal, txs, now = new Date()) {
 }
 
 // ---- What a year of your allowance can realistically save ----
-const DAY = 86_400_000;
 const PER_YEAR = { weekly: 52, monthly: 12 };
 
-export function projectGoal({ allowance, extra = 0, every }, txs, now = Date.now()) {
+// Based only on what you get. The suggestion is 20%; any goal within your income is allowed.
+export function projectGoal({ allowance, extra = 0, every }) {
   const periods = PER_YEAR[every];
   const income = (allowance + extra) * periods;
-  const past = txs.filter((t) => t.type === 'expense' && t.category !== 'debt' && t.date <= now && t.date > now - 90 * DAY);
-  // How long you have been recording. Under 90 days is too little to judge a year of spending.
-  const first = txs.reduce((min, t) => Math.min(min, t.date), now);
-  const days = Math.min(90, Math.ceil((now - first) / DAY));
-  const spending = days >= 90 ? (past.reduce((s, t) => s + t.amount, 0) / days) * 365 : null;
-  const amount = Math.max(0, Math.floor(spending === null ? income * 0.2 : income - spending));
-  // Until then 20% is only a suggestion, so any goal within your income is allowed.
-  const max = spending === null ? Math.floor(income) : amount;
-  return { income, spending, amount, max, periods };
+  const amount = Math.floor(income * 0.2);
+  return { income, amount, max: Math.floor(income), periods };
 }
 
 // How much more allowance or other income per week or month a bigger goal needs.

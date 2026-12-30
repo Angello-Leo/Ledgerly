@@ -3,9 +3,10 @@
   import Icon from '../components/Icon.svelte';
   import Modal from '../components/Modal.svelte';
   import WalletPicker from '../components/WalletPicker.svelte';
-  import { allDebts, remaining, dueText, isUrgent, daysLeft, saveDebt, removeDebt, payDebt, totalDue, interestOf, setInterest, nextInterest, EVERY } from '../debts.js';
+  import { allDebts, remaining, dueText, isUrgent, daysLeft, saveDebt, removeDebt, payDebt, totalDue, interestOf, setInterest, nextInterest, EVERY, walletOfDebt } from '../debts.js';
   import { fmt } from '../format.js';
   import { formatDate } from '../date.js';
+  import { allWallets, walletName } from '../wallets.js';
   import { dayKey } from '../goals.js';
 
   const KINDS = { owe: 'I owe', owed: 'Owed to me' };
@@ -20,6 +21,7 @@
   let record = $state(true);
   let error = $state('');
 
+  const exists = (id) => allWallets().some((w) => w.id === id);
   const list = $derived(allDebts().filter((d) => d.kind === kind));
   const open = $derived(list.filter((d) => remaining(d) > 0).sort((a, b) => a.due.localeCompare(b.due)));
   const done = $derived(list.filter((d) => remaining(d) <= 0));
@@ -42,6 +44,7 @@
     else if (!(amount > 0)) error = 'Enter an amount greater than zero.';
     else if (!editing.due) error = 'Pick a due date.';
     else if (editing.kind === 'owed' && !editing.id && !lendWallet) error = 'Choose the wallet the money came from.';
+    else if (editing.kind === 'owe' && !exists(editing.wallet)) error = 'Choose the wallet you will pay from.';
     else {
       saveDebt({ ...editing, name: editing.name.trim(), amount }, lendWallet);
       kind = editing.kind;
@@ -52,7 +55,7 @@
   function startPay(debt) {
     error = '';
     payAmount = String(remaining(debt));
-    payWallet = '';
+    payWallet = debt.kind === 'owe' && exists(debt.wallet) ? debt.wallet : '';
     record = true;
     paying = debt;
   }
@@ -100,11 +103,7 @@
     `${d.interest.type === 'percent' ? `${d.interest.value}%` : fmt(d.interest.value, code)} every ${EVERY[d.interest.every]}`;
 
   function remove(debt) {
-    const note =
-      debt.txId && !(debt.paid > 0)
-        ? 'The money you lent goes back to your wallet.'
-        : 'Payments already recorded stay in your transactions.';
-    if (confirm(`Delete the debt with ${debt.name}? ${note}`)) removeDebt(debt.id);
+    removeDebt(debt.id);
   }
 </script>
 
@@ -134,6 +133,7 @@
         <div style="font-size:12.5px;color:{daysLeft(d.due) < 0 ? 'var(--bad)' : isUrgent(d) ? 'var(--warn)' : 'var(--muted)'}">
           {dueText(d)} · {dateOf(d.due)}
         </div>
+        {#if exists(walletOfDebt(d))}<div class="muted" style="font-size:12.5px">{d.kind === 'owe' ? 'Pay from' : 'Lent from'} {walletName(walletOfDebt(d))}</div>{/if}
         {#if d.note}<div class="muted" style="font-size:12.5px">{d.note}</div>{/if}
         {#if interestOf(d) > 0}<div style="font-size:12.5px;color:var(--warn)">Includes {fmt(interestOf(d), code)} interest</div>{/if}
         {#if d.interest}<div class="muted" style="font-size:12.5px">{ruleText(d)} · next {formatDate(nextInterest(d))}</div>{/if}
@@ -192,7 +192,8 @@
       {#if editing.kind === 'owed' && (!editing.id || editing.txId)}
         <WalletPicker bind:value={lendWallet} label="Which wallet did the money come from?" />
       {:else if editing.kind === 'owe'}
-        <p class="muted" style="font-size:12.5px;margin:0 0 14px">Borrowing does not change your wallets.</p>
+        <WalletPicker bind:value={() => editing.wallet || '', (v) => (editing.wallet = v)} label="Which wallet will you pay from?" />
+        <p class="muted" style="font-size:12.5px;margin:0 0 14px">Your balance only changes when you pay.</p>
       {/if}
       <div class="field">
         <label for="dd">Due date</label>

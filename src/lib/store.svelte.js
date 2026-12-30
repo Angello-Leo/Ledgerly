@@ -1,6 +1,6 @@
 // Reactive app store (Svelte 5 runes module). Single source of truth.
 import * as db from './db.js';
-import { PERIODS, periodOf } from './period.js';
+import { PERIODS, periodOf, convertAmount } from './period.js';
 
 const DEFAULT_SETTINGS = {
   name: '',
@@ -144,7 +144,11 @@ export function setBudget(category, amount) {
 }
 
 export function updateSettings(patch) {
-  app.settings = { ...app.settings, ...patch };
+  const next = { ...app.settings, ...patch };
+  // The goal always counts by the same period as your allowance.
+  const every = next.allowanceEvery || 'monthly';
+  if (next.goal && next.goal.every !== every) next.goal = { ...next.goal, every };
+  app.settings = next;
   db.setMeta('settings', app.settings);
   return touchProfile();
 }
@@ -166,6 +170,19 @@ export function setPeriod(period) {
   }
   db.setMeta('budgets', app.budgets);
   return updateSettings({ budgetPeriod: period, budgetSwitch: { from: before, to: after } });
+}
+
+// Switching your allowance between weekly and monthly converts the amounts too.
+export function setAllowanceEvery(every) {
+  const from = app.settings.allowanceEvery || 'monthly';
+  if (!PERIODS[every] || from === every) return;
+  const now = { every: from, income: app.settings.monthlyIncome, extra: app.settings.extraIncome || 0 };
+  const last = app.settings.allowanceSwitch;
+  // Switching straight back gives your original numbers, so rounding never adds up.
+  const back = last?.from.every === every && last.income === now.income && last.extra === now.extra;
+  const income = back ? last.from.income : convertAmount(now.income, from, every);
+  const extra = back ? last.from.extra : convertAmount(now.extra, from, every);
+  return updateSettings({ allowanceEvery: every, monthlyIncome: income, extraIncome: extra, allowanceSwitch: { from: now, income, extra } });
 }
 
 // Put this week's or month's allowance into a wallet. The fixed id stops it being added twice.

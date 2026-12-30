@@ -13,6 +13,22 @@ export const interestOf = (d) => cents((d.charges || []).reduce((s, c) => s + c.
 export const totalDue = (d) => cents(d.amount + interestOf(d));
 export const remaining = (d) => Math.max(0, cents(totalDue(d) - (d.paid || 0)));
 export const EVERY = { daily: 'day', weekly: 'week', monthly: 'month' };
+
+// The wallet you will pay from, or the one the money you lent came out of.
+export const walletOfDebt = (d) => (d.kind === 'owe' ? d.wallet : app.transactions.find((t) => t.id === d.txId)?.wallet) || '';
+
+// Unpaid debts per wallet. Ones with no wallet (or a removed one) go under 'all'.
+export function debtsByWallet(walletIds) {
+  const out = {};
+  for (const d of allDebts()) {
+    const left = remaining(d);
+    if (!left) continue;
+    const id = walletIds.includes(walletOfDebt(d)) ? walletOfDebt(d) : 'all';
+    out[id] ||= { owe: 0, owed: 0 };
+    out[id][d.kind] = cents(out[id][d.kind] + left);
+  }
+  return out;
+}
 export const totalOf = (kind) => allDebts().filter((d) => d.kind === kind).reduce((s, d) => s + remaining(d), 0);
 
 export function daysLeft(due, now = new Date()) {

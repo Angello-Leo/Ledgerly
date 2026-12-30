@@ -3,7 +3,8 @@
   import Icon from '../components/Icon.svelte';
   import Modal from '../components/Modal.svelte';
   import WalletPicker from '../components/WalletPicker.svelte';
-  import { goalProgress, targetFor, dayKey } from '../goals.js';
+  import { goalProgress, targetFor, dayKey, projectGoal, shortfall } from '../goals.js';
+  import GoalGame from '../components/GoalGame.svelte';
   import { allWallets, balanceOf } from '../wallets.js';
   import { PERIODS } from '../period.js';
   import { fmt, pct } from '../format.js';
@@ -22,20 +23,52 @@
   let wallet = $state('');
   let error = $state('');
 
+  const num = (v) => Math.max(0, parseFloat(v) || 0);
+  const projection = $derived(
+    form && num(form.allowance) > 0
+      ? projectGoal({ allowance: num(form.allowance), extra: num(form.extra), every: form.allowanceEvery }, app.transactions)
+      : null
+  );
+  const wanted = $derived(form ? (form.amount === '' ? projection?.amount || 0 : num(form.amount)) : 0);
+  const missing = $derived(projection ? shortfall(wanted, projection) : 0);
+
+  // Does the saved goal still fit the current allowance?
+  const current = $derived(
+    app.settings.monthlyIncome > 0
+      ? projectGoal(
+          { allowance: app.settings.monthlyIncome, extra: app.settings.extraIncome || 0, every: app.settings.allowanceEvery || 'monthly' },
+          app.transactions
+        )
+      : null
+  );
+  const behind = $derived(goal && current ? shortfall(goal.amount, current) : 0);
+
   function editGoal() {
     error = '';
-    form = goal
-      ? { amount: String(goal.amount), every: goal.every, already: String(goal.already || ''), start: goal.start }
-      : { amount: '', every: app.settings.budgetPeriod || 'monthly', already: '', start: dayKey() };
+    form = {
+      allowance: String(app.settings.monthlyIncome || ''),
+      allowanceEvery: app.settings.allowanceEvery || 'monthly',
+      extra: String(app.settings.extraIncome || ''),
+      amount: goal ? String(goal.amount) : '',
+      every: goal?.every || app.settings.budgetPeriod || 'monthly',
+      already: String(goal?.already || ''),
+      start: goal?.start || dayKey()
+    };
   }
 
   function saveGoal(e) {
     e.preventDefault();
-    const amount = parseFloat(form.amount);
-    if (!(amount > 0)) error = 'Enter how much you want to save.';
+    if (!projection) error = 'Enter your allowance first.';
+    else if (!(wanted > 0)) error = 'Your spending uses up your allowance. Spend less or add another source of income.';
+    else if (missing > 0) error = 'This goal is not reachable yet. Lower it or add more income.';
     else if (!form.start) error = 'Pick a start date.';
     else {
-      updateSettings({ goal: { amount, every: form.every, start: form.start, already: Math.max(0, parseFloat(form.already) || 0) } });
+      updateSettings({
+        monthlyIncome: num(form.allowance),
+        allowanceEvery: form.allowanceEvery,
+        extraIncome: num(form.extra),
+        goal: { amount: wanted, every: form.every, start: form.start, already: num(form.already), cheered: goal?.cheered || 0 }
+      });
       form = null;
     }
   }
@@ -107,10 +140,19 @@
       {/if}
     </div>
   {:else}
-    <p class="muted" style="font-size:13.5px">Set an amount to save in a year. Ledgerly splits it into weekly and monthly targets.</p>
+    <p class="muted" style="font-size:13.5px">Tell us your allowance and Ledgerly projects what you can save in a year.</p>
     <button class="btn btn-primary" onclick={editGoal}>Set a goal</button>
   {/if}
 </div>
+
+{#if goal}
+  {#if behind > 0}
+    <div class="unreachable mt" role="status">
+      Your allowance no longer reaches this goal. Add {fmt(behind, code)} per {PERIODS[app.settings.allowanceEvery || 'monthly'].noun} in allowance or other income, or edit the goal.
+    </div>
+  {/if}
+  <GoalGame {progress} amount={goal.amount} />
+{/if}
 
 <div class="card card-pad mt">
   <div class="card-head">
@@ -140,17 +182,45 @@
   <Modal title="One-year goal" onClose={() => (form = null)}>
     <form onsubmit={saveGoal} novalidate>
       <div class="field">
-        <label for="ga">Amount to save in one year</label>
-        <input id="ga" class="input" type="number" min="0" placeholder="50000" bind:value={form.amount} />
+        <label for="al">1. How much is your allowance?</label>
+        <input id="al" class="input" type="number" inputmode="decimal" min="0" placeholder="0.00" bind:value={form.allowance} />
       </div>
+      <div class="seg" style="width:100%;margin-bottom:14px">
+        {#each Object.entries(PERIODS) as [id, p]}
+          <button type="button" class={form.allowanceEvery === id ? 'on' : ''} aria-pressed={form.allowanceEvery === id} onclick={() => (form.allowanceEvery = id)} style="flex:1">{p.label}</button>
+        {/each}
+      </div>
+      <div class="field">
+        <label for="ex">Other income per {PERIODS[form.allowanceEvery].noun} (optional)</label>
+        <input id="ex" class="input" type="number" inputmode="decimal" min="0" placeholder="e.g. sideline" bind:value={form.extra} />
+      </div>
+      {#if projection}
+        <div class="projection">
+          <div class="muted">Projected savings in one year</div>
+          <b class="mono">{fmt(projection.amount, code)}</b>
+          <div class="muted">
+            {projection.spending === null ? '20% of your income, until you have 30 days of records' : `Income minus your usual spending of ${fmt(projection.spending, code)} a year`}
+          </div>
+        </div>
+        <div class="field">
+          <label for="ga">2. Want a different goal? (optional)</label>
+          <input id="ga" class="input" type="number" inputmode="decimal" min="0" placeholder={String(projection.amount)} bind:value={() => form.amount, (v) => (form.amount = v ?? '')} />
+        </div>
+        {#if missing > 0}
+          <div role="alert" class="unreachable">
+            Not reachable yet. You need {fmt(missing, code)} more every {PERIODS[form.allowanceEvery].noun}: ask for a higher allowance or add another source of income.
+            <button type="button" class="btn btn-sm" onclick={() => (form.amount = '')}>Use projected goal</button>
+          </div>
+        {/if}
+      {/if}
       <div style="font-size:12.5px;font-weight:650;margin-bottom:6px">Count my streak by</div>
       <div class="seg" style="width:100%;margin-bottom:14px">
         {#each Object.entries(PERIODS) as [id, p]}
           <button type="button" class={form.every === id ? 'on' : ''} aria-pressed={form.every === id} onclick={() => (form.every = id)} style="flex:1">{p.label}</button>
         {/each}
       </div>
-      {#if parseFloat(form.amount) > 0}
-        <p class="muted" style="font-size:13px">That's {fmt(targetFor({ amount: parseFloat(form.amount) }, form.every), code)} every {PERIODS[form.every].noun}.</p>
+      {#if wanted > 0}
+        <p class="muted" style="font-size:13px">That's {fmt(targetFor({ amount: wanted }, form.every), code)} every {PERIODS[form.every].noun}.</p>
       {/if}
       <div class="field">
         <label for="gs">Start date</label>

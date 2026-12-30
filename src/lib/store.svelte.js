@@ -21,6 +21,9 @@ const DEFAULT_SETTINGS = {
   debts: [],
   goal: null,
   plans: [],
+  shortcuts: [],
+  hiddenQuick: [],
+  extraIncome: 0,
   onboarded: false
 };
 

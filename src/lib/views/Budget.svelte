@@ -1,9 +1,8 @@
 <script>
   import SafeToSpend from '../components/SafeToSpend.svelte';
-  import { app, setBudget, setPeriod, removeCategory, updateSettings } from '../store.svelte.js';
+  import { app, setBudget, setPeriod, updateSettings } from '../store.svelte.js';
   import Icon from '../components/Icon.svelte';
   import WalletPicker from '../components/WalletPicker.svelte';
-  import CategoryForm from '../components/CategoryForm.svelte';
   import { fmt, pct } from '../format.js';
   import { budgetProgress, totalBudget } from '../analytics.js';
   import { PERIODS, periodOf, periodRange } from '../period.js';
@@ -18,7 +17,6 @@
   const rows = $derived(budgetProgress(app.transactions, app.budgets, range));
   const limits = $derived(rows.filter((r) => r.budget > 0));
   const others = $derived(rows.filter((r) => !r.budget));
-  const custom = $derived(rows.filter((r) => r.id.startsWith('c_')));
   // Only spending in categories that have a limit counts against the total.
   const total = $derived(totalBudget(app.budgets));
   const spent = $derived(limits.reduce((s, r) => s + r.spent, 0));
@@ -103,18 +101,3 @@
     <div class="muted" style="font-size:13.5px">No limits yet. Pick a category above, for example Food, and set an amount.</div>
   {/if}
 </div>
-
-<details class="card card-pad mt">
-  <summary class="card-title" style="cursor:pointer">My own categories</summary>
-  <div style="margin-top:12px">
-    {#each custom as r (r.id)}
-      <div class="flex between" style="margin-bottom:8px">
-        <span class="flex" style="gap:8px"><span class="dot" style="background:{r.color}"></span>{r.label}</span>
-        <button class="tx-del" aria-label="Delete {r.label}" onclick={() => confirm(`Delete the ${r.label} category?`) && removeCategory(r.id)}>
-          <Icon name="trash" size={14} />
-        </button>
-      </div>
-    {/each}
-    <CategoryForm />
-  </div>
-</details>

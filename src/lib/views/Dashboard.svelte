@@ -5,9 +5,10 @@
   import EmptyState from '../components/EmptyState.svelte';
   import { fmt, pct } from '../format.js';
   import { PERIODS, periodOf, periodRange, sumRange } from '../period.js';
-  import { totalBudget } from '../analytics.js';
+  import { totalBudget, isBudgeted } from '../analytics.js';
   import { totalOf } from '../debts.js';
   import { goalProgress } from '../goals.js';
+  import { goalsOpen } from '../launch.svelte.js';
   import AddFundsModal from '../components/AddFundsModal.svelte';
   import Modal from '../components/Modal.svelte';
   import WalletSettings from '../components/WalletSettings.svelte';
@@ -26,7 +27,7 @@
   // The budget only counts categories that have a limit, the same as the Budget page.
   const budget = $derived(totalBudget(app.budgets));
   const budgetSpent = $derived(
-    sumRange(app.transactions.filter((t) => app.budgets[t.category] > 0), range)
+    sumRange(app.transactions.filter((t) => isBudgeted(app.budgets, t.category)), range)
   );
   const left = $derived(budget - budgetSpent);
   const used = $derived(budget > 0 ? budgetSpent / budget : 0);
@@ -72,7 +73,7 @@
   </div>
 </div>
 
-{#if goal}
+{#if goal && goalsOpen()}
   <a href="#/goals" class="card card-pad flex between wrap" style="gap:8px;margin-bottom:16px;color:var(--text)">
     <b>Savings streak: {goal.streak} {goalNoun}{goal.streak === 1 ? '' : 's'}</b>
     <span class="muted">Goal {Math.round(goal.share * 100)}% saved</span>

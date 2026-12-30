@@ -1,6 +1,6 @@
 <script>
   import { app } from '../store.svelte.js';
-  import { totalBudget } from '../analytics.js';
+  import { totalBudget, isBudgeted } from '../analytics.js';
   import { periodOf, periodRange, sumRange } from '../period.js';
   import { allWallets, balanceOf } from '../wallets.js';
   import { fmt, pct } from '../format.js';
@@ -16,7 +16,7 @@
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     const range = periodRange(app.settings.budgetPeriod, now);
-    const counted = app.transactions.filter((t) => app.budgets[t.category] > 0);
+    const counted = app.transactions.filter((t) => isBudgeted(app.budgets, t.category));
     const before = sumRange(counted, { start: range.start, end: today - 1 });
     const spentToday = sumRange(counted, { start: today, end: today + 86_399_999 });
     const daysLeft = Math.max(1, Math.round((range.end - today) / 86_400_000));
@@ -26,7 +26,7 @@
     const safe = Math.floor(Math.max(0, Math.min(daily - spentToday, money)));
     const used = before + spentToday;
     // Spending in categories without a limit is not part of the budget.
-    const outside = sumRange(app.transactions.filter((t) => !(app.budgets[t.category] > 0)), range);
+    const outside = sumRange(app.transactions.filter((t) => !(isBudgeted(app.budgets, t.category))), range);
     const share = budget > 0 ? used / budget : 0;
     const color = share > 1 ? 'var(--bad)' : share >= 0.8 ? 'var(--warn)' : 'var(--good)';
     return { safe, spentToday, daysLeft, left: budget - used, share, color, outside };

@@ -3,9 +3,10 @@
   import Icon from '../components/Icon.svelte';
   import Modal from '../components/Modal.svelte';
   import WalletPicker from '../components/WalletPicker.svelte';
-  import { allDebts, remaining, dueText, isUrgent, daysLeft, saveDebt, removeDebt, payDebt } from '../debts.js';
+  import { allDebts, remaining, dueText, isUrgent, daysLeft, saveDebt, removeDebt, payDebt, totalDue, interestOf, setInterest, nextInterest, EVERY } from '../debts.js';
   import { fmt } from '../format.js';
   import { formatDate } from '../date.js';
+  import { dayKey } from '../goals.js';
 
   const KINDS = { owe: 'I owe', owed: 'Owed to me' };
   const code = $derived(app.settings.currency || 'PHP');
@@ -67,6 +68,37 @@
     }
   }
 
+  let charging = $state(null); // overdue debt getting interest
+  let rule = $state(null);
+
+  function startInterest(debt) {
+    error = '';
+    const old = debt.interest;
+    rule = { type: old?.type || 'percent', value: old ? String(old.value) : '', every: old?.every || 'monthly', start: dayKey() };
+    charging = debt;
+  }
+
+  function submitInterest(e) {
+    e.preventDefault();
+    const value = parseFloat(rule.value);
+    if (!(value > 0)) error = 'Enter how much the interest is.';
+    else if (rule.type === 'percent' && value > 100) error = 'Enter 100% or less.';
+    else if (!rule.start || rule.start < dayKey() || rule.start <= charging.due) error = 'Pick today or a later date.';
+    else if (charging.charges?.some((c) => dayKey(new Date(c.date)) >= rule.start)) error = 'Interest was already added today. Pick a later date.';
+    else {
+      setInterest(charging.id, { type: rule.type, value, every: rule.every, start: rule.start, count: 0 });
+      charging = null;
+    }
+  }
+
+  function stopInterest() {
+    setInterest(charging.id, null);
+    charging = null;
+  }
+
+  const ruleText = (d) =>
+    `${d.interest.type === 'percent' ? `${d.interest.value}%` : fmt(d.interest.value, code)} every ${EVERY[d.interest.every]}`;
+
   function remove(debt) {
     const note =
       debt.txId && !(debt.paid > 0)
@@ -103,12 +135,17 @@
           {dueText(d)} · {dateOf(d.due)}
         </div>
         {#if d.note}<div class="muted" style="font-size:12.5px">{d.note}</div>{/if}
+        {#if interestOf(d) > 0}<div style="font-size:12.5px;color:var(--warn)">Includes {fmt(interestOf(d), code)} interest</div>{/if}
+        {#if d.interest}<div class="muted" style="font-size:12.5px">{ruleText(d)} · next {formatDate(nextInterest(d))}</div>{/if}
       </div>
       <div class="flex wrap" style="gap:8px">
         <div style="text-align:right">
           <b class="mono" style="color:{tone}">({sign}{fmt(remaining(d), code)})</b>
-          {#if d.paid > 0}<div class="muted" style="font-size:11.5px">of {fmt(d.amount, code)}</div>{/if}
+          {#if d.paid > 0}<div class="muted" style="font-size:11.5px">of {fmt(totalDue(d), code)}</div>{/if}
         </div>
+        {#if d.kind === 'owed' && (d.interest || daysLeft(d.due) < 0)}
+          <button class="btn btn-sm" onclick={() => startInterest(d)}>{d.interest ? 'Interest' : 'Add interest'}</button>
+        {/if}
         <button class="btn btn-sm" onclick={() => startPay(d)}>{kind === 'owe' ? 'Pay' : 'Received'}</button>
         <button class="btn-icon btn-ghost" onclick={() => startForm(d)} aria-label="Edit {d.name}"><Icon name="edit" size={15} /></button>
         <button class="btn-icon btn-ghost" onclick={() => remove(d)} aria-label="Delete {d.name}"><Icon name="trash" size={15} /></button>
@@ -126,7 +163,7 @@
       <div class="flex between" style="gap:10px;padding:8px 0">
         <span>{d.name}</span>
         <span class="flex" style="gap:8px">
-          <span class="muted mono">{fmt(d.amount, code)}</span>
+          <span class="muted mono">{fmt(totalDue(d), code)}</span>
           <button class="btn-icon btn-ghost" onclick={() => remove(d)} aria-label="Delete {d.name}"><Icon name="trash" size={15} /></button>
         </span>
       </div>
@@ -167,6 +204,36 @@
       </div>
       {#if error}<div role="alert" style="color:var(--bad);font-size:12.5px;margin-bottom:10px">{error}</div>{/if}
       <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center">Save</button>
+    </form>
+  </Modal>
+{/if}
+
+{#if charging}
+  <Modal title={`Interest for ${charging.name}`} onClose={() => (charging = null)}>
+    <form onsubmit={submitInterest} novalidate>
+      <div class="seg" style="width:100%;margin-bottom:14px">
+        <button type="button" style="flex:1" class={rule.type === 'percent' ? 'on' : ''} aria-pressed={rule.type === 'percent'} onclick={() => (rule.type = 'percent')}>Percent</button>
+        <button type="button" style="flex:1" class={rule.type === 'fixed' ? 'on' : ''} aria-pressed={rule.type === 'fixed'} onclick={() => (rule.type = 'fixed')}>Fixed amount</button>
+      </div>
+      <div class="field">
+        <label for="iv">{rule.type === 'percent' ? 'Percent of the unpaid amount' : 'Amount to add each time'}</label>
+        <input id="iv" class="input" type="number" inputmode="decimal" min="0" step="0.01" bind:value={rule.value} />
+      </div>
+      <div class="field">
+        <label for="ie">How often does it increase?</label>
+        <select id="ie" class="select" bind:value={rule.every}>
+          <option value="daily">Every day</option>
+          <option value="weekly">Every week</option>
+          <option value="monthly">Every month</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="is">First increase on</label>
+        <input id="is" class="input" type="date" min={dayKey()} bind:value={rule.start} />
+      </div>
+      {#if error}<div role="alert" style="color:var(--bad);font-size:12.5px;margin-bottom:10px">{error}</div>{/if}
+      <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center">Save interest</button>
+      {#if charging.interest}<button class="btn btn-ghost" type="button" style="width:100%;justify-content:center;margin-top:6px" onclick={stopInterest}>Stop interest</button>{/if}
     </form>
   </Modal>
 {/if}
